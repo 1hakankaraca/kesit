@@ -87,6 +87,8 @@ export interface VodJob {
   /** Yalnız bir aralık indirildiyse (saniye, yayın başından); tamamı indirildiyse boş. */
   range_start_sec: number | null;
   range_end_sec: number | null;
+  /** An avcısının indirdiği sahne aralığıysa avın kimliği. */
+  hunt_id?: number | null;
   created_at: string;
 }
 

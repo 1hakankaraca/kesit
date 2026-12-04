@@ -5,6 +5,7 @@ import type { Autopilot } from './services/Autopilot.ts';
 import type { Captions } from './services/Captions.ts';
 import type { ChatHistory } from './services/ChatHistory.ts';
 import type { MomentScanner } from './services/MomentScanner.ts';
+import type { MomentHunter } from './services/MomentHunter.ts';
 import type { GalleryFolders } from './services/GalleryFolders.ts';
 import type { ClipHarvester } from './services/ClipHarvester.ts';
 import type { Exporter } from './services/Exporter.ts';
@@ -31,6 +32,7 @@ export interface AppContext {
   kickChat: KickChat;
   chatHistory: ChatHistory;
   moments: MomentScanner;
+  hunter: MomentHunter;
   gallery: GalleryFolders;
   harvester: ClipHarvester;
   projects: Projects;

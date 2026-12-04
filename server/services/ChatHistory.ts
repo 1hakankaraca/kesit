@@ -245,7 +245,7 @@ export class ChatHistory {
   constructor(store: Store, io: IOServer, vodScanner: { listVideos: (slug: string, opts?: unknown) => Promise<any[]> }, fetchPage: PageFetcher = kickPage) {
     this.store = store;
     this.io = io;
-    this.listVideos = (slug) => vodScanner.listVideos(slug, { includeLive: true });
+    this.listVideos = (slug) => vodScanner.listVideos(slug, { includeLive: true, sources: false });
     this.fetchPage = fetchPage;
   }
 
@@ -432,18 +432,42 @@ export class ChatHistory {
       }
     }
     const bind = await this.binding(userId, { type: 'vod', id: vodJobId });
-    if (!SLUG_PATTERN.test(bind.channel)) throw badRequest('Kanal adı geçersiz');
-    const channel = await this.channel(bind.channel);
-    const span = Math.max(1, Math.min(durationSec + 5, (Date.now() - bind.baseMs) / 1000));
-    const raw = await fetchMessageRange(channel.id, bind.baseMs, bind.baseMs + span * 1000, {
+    return this.messagesFor(bind.channel, bind.baseMs, durationSec, { cacheFile, onProgress });
+  }
+
+  /**
+   * Bir kanalın `baseMs` anından başlayan `durationSec` saniyelik sohbeti
+   * (t = baseMs'ten saniye). Yayını indirmeden çalışır — An avcısı Kick'teki
+   * yayının başlangıç saatini doğrudan verir.
+   */
+  async messagesFor(
+    channelSlug: string,
+    baseMs: number,
+    durationSec: number,
+    { cacheFile, onProgress, signal }: { cacheFile?: string; onProgress?: (percent: number, count: number) => void; signal?: { aborted: boolean } } = {},
+  ): Promise<{ t: number; u: string; x: string }[]> {
+    if (cacheFile && fs.existsSync(cacheFile)) {
+      try {
+        const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+        if (Array.isArray(cached)) return cached;
+      } catch {
+        /* bozuk önbellek — yeniden çek */
+      }
+    }
+    if (!SLUG_PATTERN.test(channelSlug)) throw badRequest('Kanal adı geçersiz');
+    if (!Number.isFinite(baseMs)) throw badRequest('Yayının başlangıç saati bilinmiyor');
+    const channel = await this.channel(channelSlug);
+    const span = Math.max(1, Math.min(durationSec + 5, (Date.now() - baseMs) / 1000));
+    const raw = await fetchMessageRange(channel.id, baseMs, baseMs + span * 1000, {
       fetchPage: this.fetchPage,
+      signal,
       // Uzun ve kalabalık yayınlar: editördeki 250 bin sınırı burada geçerli değil.
       maxMessages: 1_500_000,
       onProgress: (done, total, count) => onProgress?.(Math.min(99, Math.floor((done / total) * 100)), count),
     });
     const out: { t: number; u: string; x: string }[] = [];
     for (const m of raw) {
-      const msg = toChatMessage(m, bind.baseMs);
+      const msg = toChatMessage(m, baseMs);
       if (msg && msg.t >= 0) out.push({ t: msg.t, u: msg.u, x: msg.x });
     }
     out.sort((a, b) => a.t - b.t);

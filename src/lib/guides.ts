@@ -55,6 +55,18 @@ export const GUIDES = {
     ],
     tips: ['"İzle" modunda şeride tıklayınca ya da çizgiyi sürükleyince o ana gidersin.', '"Ekran görüntüsü" (S tuşu) o anki kareyi İndirilenler/Kesit klasörüne kaydeder.', 'İnen yayınlar 7 gün saklanır.'],
   },
+  anlar: {
+    title: 'An avcısı nasıl kullanılır',
+    intro: 'Geçmiş yayınları indirmeden tarar; sohbetin en çok tepki verdiği, en komik sahneleri bulur ve yalnız onları kaynak kalitede indirip klasörler. Mizah editi için ham malzeme.',
+    steps: [
+      { title: 'Yayınları seç', text: 'Kanalı seç, listeden bir ya da birkaç yayını işaretle. Her yayın sırayla taranır.' },
+      { title: 'Taramayı başlat', text: '"Sahneleri bul ve indir"e bas. Kick\'in otomatik altyazısı, sohbetin tamamı ve yayının sesi çekilir; sohbet ve ses patlamaları aday anları verir, adayların çevresi whisper ile yazıya dökülür.' },
+      { title: 'Sahne sınırları', text: 'Ayarlar\'da Claude ya da NVIDIA bağlıysa her adayın dökümünü yapay zekâ okur: konunun başladığı ve bittiği anı seçer, başlık ve neden komik olduğunu yazar. Sahnelerin uzunluğu sabit değildir; konu ne kadar sürüyorsa o kadardır.' },
+      { title: 'Klasörler', text: 'Sahneler kaynak kalitede iner ve İndirilenler/Kesit/Anlar/<kanal>/<tarih başlık>/ altında türüne göre (Komik, Heyecanlı…) dizilir. Her videonun yanında altyazısı (.srt) ve o anki sohbet dökümü durur; klasörde sahne listesi (anlar.md) ve yayının transkripti de vardır.' },
+      { title: 'Düzenle', text: 'Sahne kartından "Editörde aç" ile Kesit editöründe açabilirsin; sohbet katmanı bu videolarla saniyesi saniyesine eşleşir.' },
+    ],
+    tips: ['Sohbet geçmişi Kick\'in hız sınırı yüzünden uzun yayında 10–30 dk sürebilir; diğer adımlar birkaç dakikadır.', 'Kick eski yayınları bir süre sonra siler; listede görünmeyen yayın taranamaz.', '"Yeniden değerlendir" sohbeti ve transkripti yeniden çekmeden sahneleri baştan seçer.'],
+  },
   canli: {
     title: 'Canlı yayın nasıl kullanılır',
     intro: 'Süren bir yayını kaydeder, klipleri yakalar ve anlık kesit alırsın. Sen yokken kendiliğinden olsun istiyorsan Çevrimdışı bot takibi kullan.',

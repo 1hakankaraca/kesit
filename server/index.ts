@@ -24,11 +24,13 @@ import { studioRoutes } from './routes/studio.ts';
 import { taskRoutes } from './routes/tasks.ts';
 import { vodRoutes } from './routes/vods.ts';
 import { galleryRoutes } from './routes/gallery.ts';
+import { huntRoutes } from './routes/hunts.ts';
 import { ArchiveLedger } from './services/ArchiveLedger.ts';
 import { Autopilot } from './services/Autopilot.ts';
 import { Captions } from './services/Captions.ts';
 import { ChatHistory } from './services/ChatHistory.ts';
 import { MomentScanner } from './services/MomentScanner.ts';
+import { MomentHunter } from './services/MomentHunter.ts';
 import { GalleryFolders } from './services/GalleryFolders.ts';
 import { ClipHarvester } from './services/ClipHarvester.ts';
 import { Exporter } from './services/Exporter.ts';
@@ -69,6 +71,7 @@ const ctx: AppContext = {
   kickChat: new KickChat(store),
   chatHistory,
   moments: new MomentScanner(store, io, chatHistory),
+  hunter: new MomentHunter(store, io, vodScanner, chatHistory, exporter),
   gallery: new GalleryFolders(store),
   harvester,
   projects: new Projects(store, io),
@@ -164,7 +167,7 @@ app.delete('/api/lan/devices', requireLocal, (_req, res) => res.json(lan.revokeA
 app.use('/api', publicKickRoutes());
 
 app.use('/api', requireUser);
-for (const routes of [accountRoutes, settingsRoutes, taskRoutes, clipRoutes, studioRoutes, vodRoutes, liveRoutes, recordingRoutes, projectRoutes, chatRoutes, systemRoutes, galleryRoutes]) {
+for (const routes of [accountRoutes, settingsRoutes, taskRoutes, clipRoutes, studioRoutes, vodRoutes, liveRoutes, recordingRoutes, projectRoutes, chatRoutes, systemRoutes, galleryRoutes, huntRoutes]) {
   app.use('/api', routes(ctx));
 }
 
@@ -231,6 +234,7 @@ vodScanner.start();
 retention.start();
 await ctx.autopilot.restore();
 ctx.harvester.restore();
+ctx.hunter.init();
 const purge = setInterval(() => store.purgeExpiredSessions(), 6 * 3_600_000);
 purge.unref();
 

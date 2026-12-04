@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from '../components/Icon.tsx';
 import { Field, Pill, Progress, Spinner, Switch, WorkspaceHead } from '../components/basics.tsx';
 import { api } from '../lib/api.ts';
@@ -71,7 +71,7 @@ export function Settings({ sub = null }: { sub?: string | null }) {
       <WorkspaceHead
         title="Ayarlar"
         tape=""
-        lead={tab === 'bilgisayar' ? 'Hazır videoların kopyalanacağı klasör, kapladığı yer ve telefondan erişim.' : 'Kick, Zernio, Claude ve altyazı motoru: Kesit\'in bağlandığı her şey tek yerde.'}
+        lead={tab === 'bilgisayar' ? 'Hazır videoların kopyalanacağı klasör, kapladığı yer ve telefondan erişim.' : 'Kick, Zernio, yapay zekâ ve altyazı motoru: Kesit\'in bağlandığı her şey tek yerde.'}
         guide="ayarlar"
       />
       <SettingsTabs current={tab} />
@@ -230,25 +230,115 @@ function LanPanel() {
   );
 }
 
-interface AiStatus {
-  claude: { connected: boolean; keyHint: string | null };
-  model: string;
+interface AiKey {
+  connected: boolean;
+  keyHint: string | null;
 }
 
-/** Yayın an taramasında anları değerlendiren Claude anahtarı. */
+interface AiStatus {
+  claude: AiKey;
+  model: string;
+  nvidia: AiKey & { model: string };
+  provider: 'claude' | 'nvidia' | 'openai' | 'gemini' | null;
+}
+
+const PROVIDER_LABEL: Record<string, string> = { claude: 'Claude', nvidia: 'NVIDIA NIM', openai: 'OpenAI', gemini: 'Gemini' };
+
+/** An avcısı ve "Anları tara"da sahneleri değerlendiren yapay zekâ anahtarları (Claude, NVIDIA NIM). */
 function ClaudePanel() {
   const status = useResource(() => api.get<AiStatus>('/api/ai'));
+  const s = status.data;
+  const active = s?.provider ? PROVIDER_LABEL[s.provider] : null;
+
+  return (
+    <section className="panel">
+      <header className="panel-head">
+        <div>
+          <h2 className="panel-title">Yapay zekâ (sahne değerlendirme)</h2>
+          <p className="panel-sub">
+            An avcısı ve "Anları tara" sohbet patlamalarını, ses yükselmelerini ve konuşmayı bu bilgisayarda çıkarır; bir yapay zekâ bağlıysa yalnız aday anların dökümünü ona gönderir, o da sahnenin konusunun nerede başlayıp bittiğini, neden komik olduğunu ve başlığını yazar. Bağlı değilse sinyallerden kaba sınır ve etiket çıkarılır. İkisi de bağlıysa önce Claude denenir.
+          </p>
+        </div>
+        <Pill tone={active ? 'ok' : 'neutral'}>{active ? `${active} kullanılıyor` : 'Kapalı'}</Pill>
+      </header>
+      {!s ? (
+        <Spinner />
+      ) : (
+        <div className="stack">
+          <AiKeyBlock
+            name="Claude"
+            field="claude"
+            path="/api/ai/claude"
+            state={s.claude}
+            model={s.model}
+            placeholder="sk-ant-…"
+            help={
+              <>
+                <a className="link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
+                  console.anthropic.com
+                </a>{' '}
+                → API Keys → "Create Key". Bir yayın taraması genelde birkaç kuruş tutar.
+              </>
+            }
+            onChange={status.setData}
+            reload={() => void status.reload()}
+          />
+          <AiKeyBlock
+            name="NVIDIA NIM"
+            field="nvidia"
+            path="/api/ai/nvidia"
+            state={s.nvidia}
+            model={s.nvidia.model}
+            placeholder="nvapi-…"
+            help={
+              <>
+                <a className="link" href="https://build.nvidia.com/settings/api-keys" target="_blank" rel="noreferrer">
+                  build.nvidia.com
+                </a>{' '}
+                → API Keys → "Generate API Key". Ücretsiz katmanla çalışır.
+              </>
+            }
+            onChange={status.setData}
+            reload={() => void status.reload()}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AiKeyBlock({
+  name,
+  field,
+  path,
+  state,
+  model,
+  placeholder,
+  help,
+  onChange,
+  reload,
+}: {
+  name: string;
+  field: 'claude' | 'nvidia';
+  path: string;
+  state: AiKey;
+  model: string;
+  placeholder: string;
+  help: ReactNode;
+  onChange: (fn: AiStatus | ((d: AiStatus | null) => AiStatus | null)) => void;
+  reload: () => void;
+}) {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
-  const s = status.data;
+  const id = `ai-key-${name.replace(/\W+/g, '').toLowerCase()}`;
 
   const connect = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      status.setData(await api.put<AiStatus>('/api/ai/claude', { apiKey: key }));
+      onChange(await api.put<AiStatus>(path, { apiKey: key }));
       setKey('');
-      toast('Claude bağlandı', 'ok');
+      toast(`${name} bağlandı`, 'ok');
     } catch (err) {
       toastError(err);
     } finally {
@@ -256,60 +346,42 @@ function ClaudePanel() {
     }
   };
 
+  if (state.connected) {
+    return (
+      <div className="stack-s">
+        <h3 className="eyebrow">{name}</h3>
+        <p>
+          <span className="status status-ready">Bağlı</span> <span className="muted">anahtar {state.keyHint} · model {model}</span>
+        </p>
+        <button
+          type="button"
+          className="btn btn-quiet btn-small"
+          disabled={busy}
+          onClick={() =>
+            deleteWithUndo({
+              label: `${name} bağlantısı kaldırıldı`,
+              hide: () => onChange((d) => d && { ...d, [field]: { ...d[field], connected: false, keyHint: null } }),
+              restore: reload,
+              commit: () => api.del<AiStatus>(path).then((d) => onChange(d)),
+            })
+          }
+        >
+          Bağlantıyı kaldır
+        </button>
+      </div>
+    );
+  }
   return (
-    <section className="panel">
-      <header className="panel-head">
-        <div>
-          <h2 className="panel-title">Anlar için Claude</h2>
-          <p className="panel-sub">
-            Geçmiş yayınlar'daki "Anları tara" sohbet ve sesten aday anları bu bilgisayarda bulur; Claude bağlıysa yalnız adayların kısa metnini ve sohbet örneklerini değerlendirip komik, heyecanlı, aksiyon ya da duygusal diye etiketler. Bağlı değilse sinyallerden kaba etiket verilir.
-          </p>
-        </div>
-        <Pill tone={s?.claude.connected ? 'ok' : 'neutral'}>{s?.claude.connected ? 'Claude açık' : 'Kapalı'}</Pill>
-      </header>
-      {!s ? (
-        <Spinner />
-      ) : s.claude.connected ? (
-        <div className="stack-s">
-          <p>
-            <span className="status status-ready">Bağlı</span> <span className="muted">anahtar {s.claude.keyHint} · model {s.model}</span>
-          </p>
-          <button
-            type="button"
-            className="btn btn-quiet btn-small"
-            disabled={busy}
-            onClick={() =>
-              deleteWithUndo({
-                label: 'Claude bağlantısı kaldırıldı',
-                hide: () => status.setData((d) => d && { ...d, claude: { connected: false, keyHint: null } }),
-                restore: () => void status.reload(),
-                commit: () => api.del<AiStatus>('/api/ai/claude').then(status.setData),
-              })
-            }
-          >
-            Bağlantıyı kaldır
-          </button>
-        </div>
-      ) : (
-        <form className="stack-s" onSubmit={connect}>
-          <ol className="steps steps-tight">
-            <li>
-              <a className="link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
-                console.anthropic.com
-              </a>{' '}
-              → API Keys → "Create Key".
-            </li>
-            <li>Anahtarı buraya yapıştır. Bir yayın taraması genelde birkaç kuruş tutar.</li>
-          </ol>
-          <Field label="API anahtarı" htmlFor="claude-key" help="Anahtar şifreli olarak yalnız bu bilgisayarda saklanır.">
-            <input id="claude-key" className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-ant-…" />
-          </Field>
-          <button type="submit" className="btn btn-primary btn-small" disabled={busy || key.trim().length < 20}>
-            {busy ? <Spinner size={12} /> : null} Bağla
-          </button>
-        </form>
-      )}
-    </section>
+    <form className="stack-s" onSubmit={connect}>
+      <h3 className="eyebrow">{name}</h3>
+      <p className="muted">{help}</p>
+      <Field label="API anahtarı" htmlFor={id} help="Anahtar şifreli olarak yalnız bu bilgisayarda saklanır.">
+        <input id={id} className="input" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder={placeholder} />
+      </Field>
+      <button type="submit" className="btn btn-primary btn-small" disabled={busy || key.trim().length < 20}>
+        {busy ? <Spinner size={12} /> : null} Bağla
+      </button>
+    </form>
   );
 }
 

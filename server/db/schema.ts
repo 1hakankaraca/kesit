@@ -385,4 +385,55 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
       );
     `,
   },
+  {
+    id: '015-an-avcisi',
+    sql: `
+      -- An avcısı: seçilen geçmiş yayının transkripti + sohbet tepkisi + ses analizinden
+      -- bulunan sahneler kaynak kalitede indirilip klasörlenir. Yayın başına bir av.
+      CREATE TABLE moment_hunts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        channel_slug TEXT NOT NULL,
+        video_id TEXT NOT NULL,
+        title TEXT,
+        thumbnail_url TEXT,
+        stream_started_at TEXT,
+        duration_sec INTEGER DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'queued',
+        step TEXT DEFAULT '',
+        progress INTEGER DEFAULT 0,
+        error TEXT,
+        options TEXT,
+        stats TEXT,
+        out_dir TEXT,
+        created_at TEXT NOT NULL DEFAULT ${NOW},
+        completed_at TEXT
+      );
+      CREATE INDEX idx_moment_hunts_user ON moment_hunts (user_id, id DESC);
+
+      -- Avın bulduğu sahneler (sıralı). Dosya, mevcut yayın aralığı indirmesiyle
+      -- (vod_scan_jobs, kaynak kalite) iner; böylece editörde sohbet eşlemesi de çalışır.
+      CREATE TABLE moment_hunt_clips (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        hunt_id INTEGER NOT NULL REFERENCES moment_hunts(id) ON DELETE CASCADE,
+        rank INTEGER NOT NULL,
+        start_sec REAL NOT NULL,
+        end_sec REAL NOT NULL,
+        kind TEXT,
+        score REAL,
+        title TEXT,
+        reason TEXT,
+        chat TEXT,
+        vod_job_id INTEGER REFERENCES vod_scan_jobs(id) ON DELETE SET NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        file_path TEXT,
+        error TEXT,
+        created_at TEXT NOT NULL DEFAULT ${NOW}
+      );
+      CREATE INDEX idx_moment_hunt_clips_hunt ON moment_hunt_clips (hunt_id, rank);
+
+      -- Ava ait aralık indirmeleri Geçmiş yayınlar listesini doldurmasın diye işaretlenir.
+      ALTER TABLE vod_scan_jobs ADD COLUMN hunt_id INTEGER;
+    `,
+  },
 ];

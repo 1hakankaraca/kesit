@@ -135,6 +135,14 @@ export function settingsRoutes({ store, captions, exporter, storage, kickChat, m
     res.json(await moments.setClaudeKey(null));
   });
 
+  r.put('/ai/nvidia', requireLocal, async (req, res) => {
+    res.json(await moments.setNvidiaKey(String(req.body?.apiKey || '')));
+  });
+
+  r.delete('/ai/nvidia', requireLocal, async (_req, res) => {
+    res.json(await moments.setNvidiaKey(null));
+  });
+
   r.get('/captions', (_req, res) => {
     res.json(captions.status());
   });

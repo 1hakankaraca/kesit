@@ -14,7 +14,7 @@ const RECENT_MS = 24 * 60 * 60_000;
 export interface Task {
   key: string;
   group: 'iniyor' | 'hazirlaniyor' | 'bitti' | 'hata';
-  kind: 'yayin' | 'klip-indir' | 'video' | 'kayit' | 'hazir-video' | 'model' | 'proje' | 'kesit';
+  kind: 'yayin' | 'klip-indir' | 'video' | 'kayit' | 'hazir-video' | 'model' | 'proje' | 'kesit' | 'an';
   title: string;
   channel: string | null;
   step: string;
@@ -36,7 +36,7 @@ const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v ?? n
 const recent = (v: unknown) => !!v && Date.now() - new Date(v as string).getTime() < RECENT_MS;
 
 /** Görev yöneticisi ve ekran görüntüsü uçları. */
-export function taskRoutes({ store, workspaces, captions, exporter, harvester, projects, snippets }: AppContext) {
+export function taskRoutes({ store, workspaces, captions, exporter, harvester, projects, snippets, hunter }: AppContext) {
   const r = express.Router();
 
   r.get('/tasks', async (req, res) => {
@@ -69,6 +69,26 @@ export function taskRoutes({ store, workspaces, captions, exporter, harvester, p
         vodJobId: j.id,
         thumbUrl: j.thumbnail_url ?? null,
         cancel: active ? `/api/vod-jobs/${j.id}/cancel` : null,
+      });
+    }
+
+    for (const h of hunter.list(userId)) {
+      const active = ['queued', 'analyzing', 'downloading'].includes(h.status);
+      if (!active && !recent(h.completedAt ?? h.createdAt)) continue;
+      tasks.push({
+        key: `an-${h.id}`,
+        group: active ? 'hazirlaniyor' : h.status === 'done' ? 'bitti' : 'hata',
+        kind: 'an',
+        title: `An avcısı · ${h.title || 'Geçmiş yayın'}`,
+        channel: h.channel,
+        step: h.status === 'cancelled' ? 'İptal edildi' : h.step || (h.status === 'queued' ? 'Sırada' : ''),
+        progress: active ? h.progress : null,
+        sizeBytes: null,
+        error: h.error ?? null,
+        at: iso(h.createdAt),
+        link: { section: 'anlar', sub: h.id, label: 'Sahnelere git' },
+        thumbUrl: h.thumbnailUrl ?? null,
+        cancel: active ? `/api/hunts/${h.id}/cancel` : null,
       });
     }
 

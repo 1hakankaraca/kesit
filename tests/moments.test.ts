@@ -95,8 +95,8 @@ test('an taraması: yayın dosyası + sohbet → anlar kaydedilir (Claude yokken
   const chat = syntheticChat(240, [{ at: 60, texts: ['KEKW', 'ahahahah', '😂'], n: 80 }]);
   const chatHistory = { streamMessages: async () => chat } as any;
 
-  const saved = { a: process.env.ANTHROPIC_API_KEY, o: process.env.OPENAI_API_KEY, g: process.env.GEMINI_API_KEY, w: process.env.WHISPER_MODEL, e: process.env.ELEVENLABS_API_KEY };
-  for (const k of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'WHISPER_MODEL', 'ELEVENLABS_API_KEY']) delete process.env[k];
+  const saved = { a: process.env.ANTHROPIC_API_KEY, o: process.env.OPENAI_API_KEY, g: process.env.GEMINI_API_KEY, w: process.env.WHISPER_MODEL, e: process.env.ELEVENLABS_API_KEY, n: process.env.NVIDIA_API_KEY };
+  for (const k of ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'WHISPER_MODEL', 'ELEVENLABS_API_KEY', 'NVIDIA_API_KEY']) delete process.env[k];
   try {
     const scanner = new MomentScanner(store, io, chatHistory);
     const r = await scanner.start(user.id, job!.id, { max: 5 });
@@ -105,7 +105,7 @@ test('an taraması: yayın dosyası + sohbet → anlar kaydedilir (Claude yokken
     for (let i = 0; i < 300 && scanner.isRunning(job!.id); i++) await new Promise((res) => setTimeout(res, 100));
     assert.equal(scanner.isRunning(job!.id), false);
   } finally {
-    for (const [k, v] of Object.entries({ ANTHROPIC_API_KEY: saved.a, OPENAI_API_KEY: saved.o, GEMINI_API_KEY: saved.g, WHISPER_MODEL: saved.w, ELEVENLABS_API_KEY: saved.e })) {
+    for (const [k, v] of Object.entries({ ANTHROPIC_API_KEY: saved.a, OPENAI_API_KEY: saved.o, GEMINI_API_KEY: saved.g, WHISPER_MODEL: saved.w, ELEVENLABS_API_KEY: saved.e, NVIDIA_API_KEY: saved.n })) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }

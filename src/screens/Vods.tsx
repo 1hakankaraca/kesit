@@ -48,8 +48,10 @@ function VodList() {
   });
 
   const all = jobs.data ?? [];
-  const ready = all.filter((j) => j.status === 'downloaded' && inScope(j.channel_slug));
-  const downloading = all.filter((j) => ['queued', 'processing', 'paused'].includes(j.status) && inScope(j.channel_slug));
+  // An avcısının sahne indirmeleri kendi sayfasında listelenir.
+  const own = all.filter((j) => !j.hunt_id);
+  const ready = own.filter((j) => j.status === 'downloaded' && inScope(j.channel_slug));
+  const downloading = own.filter((j) => ['queued', 'processing', 'paused'].includes(j.status) && inScope(j.channel_slug));
   // Yayının tamamını indiren iş; aralık işleri "Düzenlemeye hazır"da ayrı ayrı görünür.
   const jobFor = (v: VodVideo) => all.find((j) => String(j.source_video_id) === String(v.id) && j.range_start_sec == null && j.status !== 'cancelled' && j.status !== 'failed' && j.status !== 'expired');
   const rangeLabel = (j: VodJob) => (j.range_start_sec != null && j.range_end_sec != null ? `${clockText(j.range_start_sec)}–${clockText(j.range_end_sec)}` : null);

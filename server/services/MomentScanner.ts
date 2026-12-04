@@ -8,6 +8,7 @@ import { HttpError, badRequest, notFound } from '../http.ts';
 import type { ChatHistory } from './ChatHistory.ts';
 
 const KEY_CLAUDE = 'ai.anthropic_key';
+const KEY_NVIDIA = 'ai.nvidia_key';
 /** Transkript ve Claude'a gönderilecek en fazla aday. */
 const MAX_CANDIDATES = 40;
 const KINDS = ['komik', 'heyecanli', 'aksiyon', 'duygusal'] as const;
@@ -44,7 +45,7 @@ export interface Moment {
   reason: string;
 }
 
-interface Run {
+export interface Run {
   abort: AbortController;
   procs: Set<ChildProcess>;
 }
@@ -78,14 +79,39 @@ export class MomentScanner {
   apply() {
     const key = this.store.getAppSetting(KEY_CLAUDE, { secret: true });
     if (key) process.env.ANTHROPIC_API_KEY = key;
+    const nv = this.store.getAppSetting(KEY_NVIDIA, { secret: true });
+    if (nv) process.env.NVIDIA_API_KEY = nv;
   }
 
   aiStatus() {
     const key = this.store.getAppSetting(KEY_CLAUDE, { secret: true }) || process.env.ANTHROPIC_API_KEY || null;
+    const nv = this.store.getAppSetting(KEY_NVIDIA, { secret: true }) || process.env.NVIDIA_API_KEY || null;
     return {
       claude: { connected: !!key, keyHint: key ? `••••${key.slice(-4)}` : null },
       model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
+      nvidia: { connected: !!nv, keyHint: nv ? `••••${nv.slice(-4)}` : null, model: process.env.NVIDIA_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b' },
+      provider: VisionLLM.textProvider() as string | null,
     };
+  }
+
+  /** NVIDIA NIM anahtarını doğrular ve şifreli saklar; null kaldırır. */
+  async setNvidiaKey(raw: string | null) {
+    if (!raw) {
+      this.store.setAppSetting(KEY_NVIDIA, null);
+      delete process.env.NVIDIA_API_KEY;
+      return this.aiStatus();
+    }
+    const key = raw.trim();
+    if (!/^nvapi-[A-Za-z0-9_-]{20,}$/.test(key)) throw badRequest('Bu bir NVIDIA API anahtarına benzemiyor (nvapi- ile başlar)');
+    try {
+      await VisionLLM.checkNvidiaKey(key);
+    } catch (err) {
+      const status = (err as { response?: { status?: number } }).response?.status;
+      throw badRequest(status === 401 || status === 403 ? 'NVIDIA anahtarı reddedildi' : 'NVIDIA\'ya ulaşılamadı, bağlantını kontrol et');
+    }
+    this.store.setAppSetting(KEY_NVIDIA, key, { secret: true });
+    process.env.NVIDIA_API_KEY = key;
+    return this.aiStatus();
   }
 
   /** Claude anahtarını doğrular ve şifreli saklar; null kaldırır. */
@@ -224,7 +250,7 @@ export class MomentScanner {
     this.checkAbort(run);
 
     // 4. Etiket ve seçim
-    this.emit(userId, id, 'moments-progress', VisionLLM.isAvailable() ? 'anlar değerlendiriliyor' : 'anlar sıralanıyor', 88);
+    this.emit(userId, id, 'moments-progress', VisionLLM.isTextAvailable() ? 'anlar değerlendiriliyor' : 'anlar sıralanıyor', 88);
     const moments = await this.label(candidates, max, chat.length > 0);
     this.checkAbort(run);
 
@@ -250,69 +276,7 @@ export class MomentScanner {
 
   /** Saniyelik RMS (dBFS). Yalnız ses çözülür; 6 saatlik yayın birkaç dakika sürer. */
   private loudness(vodPath: string, duration: number, cacheFile: string, run: Run, onProgress: (pct: number) => void): Promise<number[]> {
-    try {
-      const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
-      if (Array.isArray(cached) && cached.length) {
-        onProgress(100);
-        return Promise.resolve(cached);
-      }
-    } catch {
-      /* yok */
-    }
-    return new Promise((resolve, reject) => {
-      const proc = spawn('ffmpeg', [
-        '-nostats', '-hide_banner', '-loglevel', 'error',
-        '-i', vodPath, '-vn', '-sn', '-dn',
-        '-af', 'aformat=channel_layouts=mono,aresample=8000,asetnsamples=n=8000:p=0,astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-',
-        '-f', 'null', '-',
-      ]);
-      run.procs.add(proc);
-      const levels: number[] = [];
-      let buf = '';
-      let sec = 0;
-      let lastPct = -1;
-      let stderr = '';
-      proc.stdout.on('data', (d: Buffer) => {
-        buf += d.toString();
-        let nl: number;
-        while ((nl = buf.indexOf('\n')) >= 0) {
-          const line = buf.slice(0, nl);
-          buf = buf.slice(nl + 1);
-          const pts = /pts_time:([\d.]+)/.exec(line);
-          if (pts) {
-            sec = Math.round(Number(pts[1]));
-            continue;
-          }
-          const lv = /RMS_level=(-?[\d.]+|-inf|inf|nan)/.exec(line);
-          if (lv) {
-            const v = Number(lv[1]);
-            levels[sec] = Number.isFinite(v) ? v : -90;
-            const pct = duration > 0 ? Math.min(99, Math.floor((sec / duration) * 100)) : 0;
-            if (pct !== lastPct) {
-              lastPct = pct;
-              onProgress(pct);
-            }
-          }
-        }
-      });
-      proc.stderr.on('data', (d: Buffer) => {
-        stderr += d.toString();
-      });
-      proc.on('error', reject);
-      proc.on('exit', (code) => {
-        run.procs.delete(proc);
-        if (run.abort.signal.aborted) return reject(new HttpError(499, 'İptal edildi'));
-        if (code !== 0 && !levels.length) return reject(new Error(`ses okunamadı (code ${code}): ${stderr.slice(0, 200)}`));
-        const out = Array.from(levels, (v) => (Number.isFinite(v) ? v : -90));
-        try {
-          fs.writeFileSync(cacheFile, JSON.stringify(out));
-        } catch {
-          /* önbellek isteğe bağlı */
-        }
-        onProgress(100);
-        resolve(out);
-      });
-    });
+    return measureLoudness(vodPath, duration, cacheFile, run, onProgress);
   }
 
   /* ── Aday konuşmaları ──────────────────────────────────────────────── */
@@ -368,7 +332,7 @@ export class MomentScanner {
         const l = MomentSignals.heuristicLabel(c);
         return { start: c.start, end: c.end, score: c.score, kind: l.kind, title: '', reason: l.reason };
       });
-    if (!VisionLLM.isAvailable()) return fallback();
+    if (!VisionLLM.isTextAvailable()) return fallback();
 
     const lines = candidates.map((c, i) => {
       const parts = [`[${i}] ${clock(c.start)}–${clock(c.end)} · sinyal puanı ${c.score} (${c.sources.join('+')})`];
@@ -425,6 +389,73 @@ SADECE JSON: {"moments":[{"index":0,"kind":"komik","title":"...","reason":"..."}
       return fallback();
     }
   }
+}
+
+/** Saniyelik RMS (dBFS) — `levels[s]` = s. saniye. Yalnız ses çözülür; sonuç `cacheFile`'a yazılır. */
+export function measureLoudness(vodPath: string, duration: number, cacheFile: string, run: Run, onProgress: (pct: number) => void): Promise<number[]> {
+  try {
+    const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    if (Array.isArray(cached) && cached.length) {
+      onProgress(100);
+      return Promise.resolve(cached);
+    }
+  } catch {
+    /* yok */
+  }
+  return new Promise((resolve, reject) => {
+    const proc = spawn('ffmpeg', [
+      '-nostats', '-hide_banner', '-loglevel', 'error',
+      '-i', vodPath, '-vn', '-sn', '-dn',
+      '-af', 'aformat=channel_layouts=mono,aresample=8000,asetnsamples=n=8000:p=0,astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-',
+      '-f', 'null', '-',
+    ]);
+    run.procs.add(proc);
+    const levels: number[] = [];
+    let buf = '';
+    let sec = 0;
+    let lastPct = -1;
+    let stderr = '';
+    proc.stdout.on('data', (d: Buffer) => {
+      buf += d.toString();
+      let nl: number;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl);
+        buf = buf.slice(nl + 1);
+        const pts = /pts_time:([\d.]+)/.exec(line);
+        if (pts) {
+          sec = Math.round(Number(pts[1]));
+          continue;
+        }
+        const lv = /RMS_level=(-?[\d.]+|-inf|inf|nan)/.exec(line);
+        if (lv) {
+          const v = Number(lv[1]);
+          levels[sec] = Number.isFinite(v) ? v : -90;
+          const pct = duration > 0 ? Math.min(99, Math.floor((sec / duration) * 100)) : 0;
+          if (pct !== lastPct) {
+            lastPct = pct;
+            onProgress(pct);
+          }
+        }
+      }
+    });
+    proc.stderr.on('data', (d: Buffer) => {
+      stderr += d.toString();
+    });
+    proc.on('error', reject);
+    proc.on('exit', (code) => {
+      run.procs.delete(proc);
+      if (run.abort.signal.aborted) return reject(new HttpError(499, 'İptal edildi'));
+      if (code !== 0 && !levels.length) return reject(new Error(`ses okunamadı (code ${code}): ${stderr.slice(0, 200)}`));
+      const out = Array.from(levels, (v) => (Number.isFinite(v) ? v : -90));
+      try {
+        fs.writeFileSync(cacheFile, JSON.stringify(out));
+      } catch {
+        /* önbellek isteğe bağlı */
+      }
+      onProgress(100);
+      resolve(out);
+    });
+  });
 }
 
 function clock(sec: number) {

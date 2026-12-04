@@ -28,6 +28,7 @@ import { Publish } from './Publish.tsx';
 import { Studio } from './Studio.tsx';
 import { Tasks } from './Tasks.tsx';
 import { Vods } from './Vods.tsx';
+import { Hunts } from './Hunts.tsx';
 
 /** Bölüm içi iç sekmeler: sol menüde bölüm seçiliyken altında listelenir. */
 type SubNav = { id: string | null; label: string };
@@ -42,6 +43,7 @@ const NAV: { group: string; items: { id: Section; label: string; icon: IconName;
       { id: 'canli', label: 'Canlı yayın', icon: 'live' },
       { id: 'kesitler', label: 'Kesitler', icon: 'bolt' },
       { id: 'yayinlar', label: 'Geçmiş yayınlar', icon: 'film' },
+      { id: 'anlar', label: 'An avcısı', icon: 'sparkle' },
       { id: 'klipler', label: 'Kick klipleri', icon: 'vertical' },
     ],
   },
@@ -273,6 +275,8 @@ function SectionView({ section, sub }: { section: Section; sub: string | null })
       return <Clips />;
     case 'yayinlar':
       return <Vods openId={sub ? Number(sub) : null} />;
+    case 'anlar':
+      return <Hunts openId={sub ? Number(sub) : null} />;
     case 'canli':
       return <Live />;
     case 'kesitler':

@@ -39,6 +39,7 @@ const KIND_LABEL: Record<Task['kind'], string> = {
   model: 'Altyazı modeli iniyor',
   proje: 'Dışa aktarılıyor',
   kesit: 'Yayından kesit alınıyor',
+  an: 'An avcısı çalışıyor',
 };
 
 /** Kartta "ne oluyor" cümlesi: türüne göre kısa, anlaşılır açıklama. */
@@ -51,6 +52,7 @@ const KIND_HINT: Record<Task['kind'], string> = {
   model: 'Altyazı modeli bir kez indiriliyor.',
   proje: 'Editör projesi videoya dönüştürülüyor.',
   kesit: 'Yayının son saniyeleri Kick kaydından alınıyor.',
+  an: 'Yayın, sohbet ve konuşmadan en komik sahneler bulunuyor; bulunanlar kaynak kalitede inip klasörlenir.',
 };
 
 function greeting() {
@@ -261,7 +263,7 @@ function NowCard({ task: t, live, jobProgress }: { task: Task; live?: LiveDownlo
   return (
     <div className="now-card">
       <button type="button" className="now-visual" onClick={go} aria-label={t.link?.label ?? t.title}>
-        {t.thumbUrl ? <img src={t.thumbUrl} alt="" loading="lazy" /> : <span className="now-visual-empty"><Icon name={t.kind === 'yayin' ? 'film' : t.kind === 'kayit' ? 'record' : t.kind === 'proje' ? 'scissors' : t.kind === 'kesit' ? 'bolt' : 'vertical'} size={22} /></span>}
+        {t.thumbUrl ? <img src={t.thumbUrl} alt="" loading="lazy" /> : <span className="now-visual-empty"><Icon name={t.kind === 'yayin' ? 'film' : t.kind === 'kayit' ? 'record' : t.kind === 'proje' ? 'scissors' : t.kind === 'kesit' ? 'bolt' : t.kind === 'an' ? 'sparkle' : 'vertical'} size={22} /></span>}
         <span className="now-visual-ring">
           <Ring value={pct} size={52} />
         </span>

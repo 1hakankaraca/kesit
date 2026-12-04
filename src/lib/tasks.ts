@@ -5,7 +5,7 @@ import { createStore } from './store.ts';
 export interface Task {
   key: string;
   group: 'iniyor' | 'hazirlaniyor' | 'bitti' | 'hata';
-  kind: 'yayin' | 'klip-indir' | 'video' | 'kayit' | 'hazir-video' | 'model' | 'proje' | 'kesit';
+  kind: 'yayin' | 'klip-indir' | 'video' | 'kayit' | 'hazir-video' | 'model' | 'proje' | 'kesit' | 'an';
   title: string;
   channel: string | null;
   step: string;
@@ -80,7 +80,7 @@ export function wireTaskEvents() {
       }
       soon();
     });
-    for (const ev of ['clipedit:update', 'recorder:final', 'recorder:status', 'recorder:finished', 'harvest:update', 'captions:download', 'recorder:segments', 'project:render', 'snippet:update']) {
+    for (const ev of ['clipedit:update', 'recorder:final', 'recorder:status', 'recorder:finished', 'harvest:update', 'captions:download', 'recorder:segments', 'project:render', 'snippet:update', 'hunt:update']) {
       s.on(ev, soon);
     }
     s.on('connect', soon);

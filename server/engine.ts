@@ -36,4 +36,6 @@ export const VideoEncoder = await load('VideoEncoder');
 export const VisionLLM = await load('VisionLLM');
 export const MomentSignals = await load('MomentSignals');
 export const HighlightDetector = await load('HighlightDetector');
+export const KickVodFetcher = await load('KickVodFetcher');
+export const ProcTracker = await load('ProcTracker');
 export const { BROWSER_HEADERS, SLUG_PATTERN } = KickClipFetcher as { BROWSER_HEADERS: Record<string, string>; SLUG_PATTERN: RegExp };

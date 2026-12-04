@@ -182,8 +182,7 @@ class VodScanManager {
             throw new Error('VOD tarama için Redis gerekli — REDIS_URL tanımlı değil');
         }
         // Süren yayın da aday: canlı kayıt akışı buradan geçiyor.
-        const videos = await this.fetcher.listVideos(channelSlug, { includeLive: true });
-        const video = videos.find(v => String(v.id) === String(videoId));
+        const video = await this.fetcher.getVideo(channelSlug, videoId);
         if (!video) throw new Error('Seçilen yayın kanal listesinde bulunamadı (silinmiş olabilir)');
         const aralik = VodScanManager.normalizeRange(range, video);
 
@@ -434,8 +433,7 @@ class VodScanManager {
             // includeLive: iş süren bir yayından açıldıysa kaynak hâlâ canlı
             // listede; yayın bu arada bittiyse aynı id normal VOD olarak gelir
             // (o durumda yayının tamamı inmiş olur).
-            const videos = await this.fetcher.listVideos(channelSlug, { includeLive: true });
-            const video = videos.find(v => String(v.id) === String(videoId));
+            const video = await this.fetcher.getVideo(channelSlug, videoId);
             if (!video) throw new Error('VOD artık mevcut değil (kanaldan kaldırılmış olabilir)');
 
             // İndirme saatlerce sürebilir (uzun VOD + yavaş/tıkanan bağlantı) —

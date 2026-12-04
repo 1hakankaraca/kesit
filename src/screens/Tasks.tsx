@@ -22,6 +22,7 @@ const KIND: Record<Task['kind'], { icon: IconName; label: string }> = {
   model: { icon: 'download', label: 'Altyazı modeli indirme' },
   proje: { icon: 'scissors', label: 'Editör dışa aktarma' },
   kesit: { icon: 'bolt', label: 'Yayından kesit alma' },
+  an: { icon: 'sparkle', label: 'An avcısı' },
 };
 
 /** Görev yöneticisi: bilgisayarın durumu, Kesit'in süreçleri ve süren işler. */

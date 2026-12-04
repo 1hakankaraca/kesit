@@ -4460,3 +4460,231 @@ button.rail-phone {
   line-height: 1.4;
   color: var(--ink-2);
 }
+
+/* ── An avcısı ──────────────────────────────────────────────────────────── */
+
+.hunt-list,
+.scene-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hunt-card {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+
+.hunt-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--sunken);
+  color: var(--ink-3);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.hunt-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hunt-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hunt-step {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hunt-actions {
+  justify-content: flex-end;
+}
+
+.hunt-back {
+  justify-self: start;
+  margin-bottom: 4px;
+}
+
+.hunt-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
+  margin: 6px 0 0;
+}
+
+.hunt-facts dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.hunt-facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+.hunt-path {
+  font-family: var(--font-mono);
+  font-size: 12px !important;
+  word-break: break-all;
+}
+
+/* Seçim çubuğu: ekranın altına yapışır */
+.hunt-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 14px 12px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+}
+
+.hunt-bar > span {
+  margin-right: auto;
+}
+
+.scene-row {
+  display: grid;
+  grid-template-columns: 28px 44px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+
+.scene-rank {
+  padding-top: 10px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.scene-play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.scene-play:not(:disabled):hover {
+  background: var(--tape);
+  color: var(--tape-ink);
+}
+
+.scene-play:disabled {
+  cursor: default;
+  color: var(--ink-3);
+}
+
+.scene-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.scene-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.scene-score {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sunken);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.scene-meta {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.scene-state {
+  font-size: 13px;
+}
+
+.scene-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .hunt-card {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+
+  .hunt-card .hunt-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .scene-row {
+    grid-template-columns: 22px 40px minmax(0, 1fr);
+  }
+
+  .scene-row .scene-actions {
+    grid-column: 3;
+    justify-content: flex-start;
+  }
+}
+
+/* An avcısı: yapay zekâ anahtarı kutusu */
+.hunt-ai {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.hunt-ai .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.hunt-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.hunt-ai-actions .muted {
+  font-size: 0.85em;
+}
