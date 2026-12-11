@@ -223,6 +223,48 @@ export const kickPage: PageFetcher = async (channelId, cursor) => {
   throw new HttpError(502, status === 403 ? 'Kick sohbet geçmişine erişimi reddetti — biraz sonra yeniden dene' : 'Kick sohbet geçmişi alınamadı');
 };
 
+export interface KickChannelInfo {
+  id: number;
+  subBadges: ChatData['subBadges'];
+}
+
+/** JSON GET (testte sahtelenir); hata axios gibi `response.status` taşır. */
+export type JsonGetter = (url: string) => Promise<any>;
+
+const kickJson: JsonGetter = async (url) => (await axios.get(url, { headers: BROWSER_HEADERS, timeout: 12_000 })).data;
+
+const CHANNEL_TTL_MS = 6 * 3600_000;
+
+/** Kick kanal bilgisi; geçici hatalarda (429/5xx/ağ) artan beklemeyle yeniden dener. */
+export async function fetchKickChannel(slug: string, { get = kickJson, pauseMs = 1500, tries = 6 }: { get?: JsonGetter; pauseMs?: number; tries?: number } = {}): Promise<KickChannelInfo> {
+  let d: any = null;
+  let lastStatus: number | undefined;
+  for (let attempt = 0; attempt < tries; attempt++) {
+    try {
+      d = (await get(`https://kick.com/api/v2/channels/${slug}`)) ?? {};
+      break;
+    } catch (err) {
+      lastStatus = (err as { response?: { status?: number } }).response?.status;
+      if (lastStatus === 404) throw badRequest('Kick\'te bu kanal bulunamadı');
+      if (lastStatus && lastStatus !== 429 && lastStatus < 500) break;
+      if (attempt < tries - 1) await sleep(pauseMs * (attempt + 1));
+    }
+  }
+  if (!d) {
+    throw new HttpError(502, lastStatus === 429
+      ? 'Kick şu an çok fazla isteği geri çeviriyor — birkaç saniye sonra yeniden dene'
+      : 'Kick kanal bilgisi alınamadı — bağlantını kontrol edip yeniden dene');
+  }
+  const id = Number(d.id);
+  if (!Number.isInteger(id) || id <= 0) throw badRequest('Kanal bulunamadı');
+  const subBadges = (Array.isArray(d.subscriber_badges) ? d.subscriber_badges : [])
+    .map((b: any) => ({ months: Number(b?.months) || 1, url: b?.badge_image?.src }))
+    .filter((b: { url: unknown }) => imageUrlOk(b.url))
+    .sort((a: { months: number }, b: { months: number }) => a.months - b.months)
+    .slice(0, 40);
+  return { id, subBadges };
+}
+
 interface Active {
   promise: Promise<ChatData>;
 }
@@ -241,12 +283,21 @@ export class ChatHistory {
   private io: IOServer;
   private listVideos: (slug: string) => Promise<{ id: string | number; startedAt?: string | null }[]>;
   private fetchPage: PageFetcher;
+  private getJson: JsonGetter;
+  private channels = new Map<string, { info: KickChannelInfo; at: number }>();
 
-  constructor(store: Store, io: IOServer, vodScanner: { listVideos: (slug: string, opts?: unknown) => Promise<any[]> }, fetchPage: PageFetcher = kickPage) {
+  constructor(
+    store: Store,
+    io: IOServer,
+    vodScanner: { listVideos: (slug: string, opts?: unknown) => Promise<any[]> },
+    fetchPage: PageFetcher = kickPage,
+    getJson: JsonGetter = kickJson,
+  ) {
     this.store = store;
     this.io = io;
     this.listVideos = (slug) => vodScanner.listVideos(slug, { includeLive: true, sources: false });
     this.fetchPage = fetchPage;
+    this.getJson = getJson;
   }
 
   /* ── Dizinler ──────────────────────────────────────────────────────────── */
@@ -346,7 +397,11 @@ export class ChatHistory {
     const wanted = mergeRanges(ranges.map((r) => ({ start: Math.max(0, r.start), end: Math.min(limit, r.end) })));
     const missing = missingChatRanges(wanted, data?.ranges ?? []);
     if (data && !missing.length) return data;
-    const channel = await this.channel(bind.channel);
+    // Kanal bilgisi alınamazsa daha önce çekilmiş verideki kimlikle devam edilir.
+    const channel = await this.channel(bind.channel).catch((err) => {
+      if (data?.channelId) return { id: data.channelId, subBadges: data.subBadges ?? [] };
+      throw err;
+    });
     const totalSec = missing.reduce((s, r) => s + (r.end - r.start), 0);
     if (totalSec > MAX_FETCH_SEC) throw badRequest('Tek seferde en fazla 8 saatlik sohbet çekilebilir — videoyu daha kısa parçalarla kullan');
 
@@ -392,22 +447,17 @@ export class ChatHistory {
     return next;
   }
 
-  /** Kanalın sayısal kimliği (mesaj uç noktası bunu ister) ve abone rozetleri. */
-  private async channel(slug: string): Promise<{ id: number; subBadges: ChatData['subBadges'] }> {
-    let d: any;
-    try {
-      d = (await axios.get(`https://kick.com/api/v2/channels/${slug}`, { headers: BROWSER_HEADERS, timeout: 12_000 })).data ?? {};
-    } catch {
-      throw new HttpError(502, 'Kick kanal bilgisi alınamadı');
-    }
-    const id = Number(d.id);
-    if (!Number.isInteger(id) || id <= 0) throw badRequest('Kanal bulunamadı');
-    const subBadges = (Array.isArray(d.subscriber_badges) ? d.subscriber_badges : [])
-      .map((b: any) => ({ months: Number(b?.months) || 1, url: b?.badge_image?.src }))
-      .filter((b: { url: unknown }) => imageUrlOk(b.url))
-      .sort((a: { months: number }, b: { months: number }) => a.months - b.months)
-      .slice(0, 40);
-    return { id, subBadges };
+  /**
+   * Kanalın sayısal kimliği (mesaj uç noktası bunu ister) ve abone rozetleri.
+   * Kick bu uç noktada art arda isteklerde ara ara 429 veriyor: yeniden
+   * denenir, sonuç saatlerce önbellekte tutulur (kimlik ve rozetler değişmez).
+   */
+  private async channel(slug: string): Promise<KickChannelInfo> {
+    const hit = this.channels.get(slug);
+    if (hit && Date.now() - hit.at < CHANNEL_TTL_MS) return hit.info;
+    const info = await fetchKickChannel(slug, { get: this.getJson });
+    this.channels.set(slug, { info, at: Date.now() });
+    return info;
   }
 
   /* ── An taraması için tüm yayının sohbeti ──────────────────────────────── */

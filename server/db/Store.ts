@@ -31,7 +31,7 @@ const VOD_SCAN_JOB_COLUMNS = new Set([
   'vod_path', 'vod_file_size_bytes', 'downloaded_at', 'vod_expires_at', 'transcript_language',
 ]);
 const STREAM_RECORDING_COLUMNS = new Set([
-  'status', 'title', 'quality', 'file_path', 'file_size', 'duration_sec', 'error', 'completed_at',
+  'status', 'title', 'quality', 'file_path', 'file_size', 'duration_sec', 'error', 'started_at', 'completed_at',
   'final_status', 'final_path', 'final_size', 'final_error', 'publish_status', 'publish_post_id',
   'publish_account_id', 'publish_title', 'publish_content', 'publish_visibility', 'publish_url',
   'publish_error', 'published_at',

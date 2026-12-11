@@ -30,7 +30,7 @@ import {
 } from '../shared/chat.ts';
 import { emptyProject, normalizeProject, type Asset, type Clip, type Project } from '../shared/project.ts';
 import { runFfmpeg } from '../server/lib/media.ts';
-import { ChatHistory, fetchMessageRange, kickTimeMs, messageTimeMs, sniffImage, toChatMessage, type MessagePage, type RawKickMessage } from '../server/services/ChatHistory.ts';
+import { ChatHistory, fetchKickChannel, fetchMessageRange, kickTimeMs, messageTimeMs, sniffImage, toChatMessage, type MessagePage, type RawKickMessage } from '../server/services/ChatHistory.ts';
 import { chatOverlayStream, composeChatBox, decodePng, lastRowAt, loadChatOverlay, overlayGeometry, visibleRows, type RgbaImage } from '../server/services/ChatOverlay.ts';
 import { buildRenderPlan } from '../server/services/ProjectRenderer.ts';
 import { neededMessageIndices } from '../src/editor/chatExport.ts';
@@ -412,4 +412,24 @@ test('dışa aktarma: sohbet satırı videonun doğru anında ve yerinde görün
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('Kick kanal bilgisi: 429 yeniden denenir, kalıcı hata anlaşılır mesaj verir', async () => {
+  const err = (status: number) => Object.assign(new Error(`HTTP ${status}`), { response: { status } });
+  let calls = 0;
+  const flaky = async () => {
+    calls++;
+    if (calls < 3) throw err(429);
+    return { id: 24783370, subscriber_badges: [{ months: 3, badge_image: { src: 'https://files.kick.com/channel_subscriber_badges/1/original' } }] };
+  };
+  const info = await fetchKickChannel('hype', { get: flaky, pauseMs: 1 });
+  assert.equal(info.id, 24783370);
+  assert.equal(calls, 3);
+  assert.equal(info.subBadges.length, 1);
+
+  await assert.rejects(fetchKickChannel('hype', { get: async () => Promise.reject(err(429)), pauseMs: 1, tries: 3 }), /çok fazla isteği/);
+  await assert.rejects(fetchKickChannel('yokboyle', { get: async () => Promise.reject(err(404)), pauseMs: 1 }), /bulunamadı/);
+  let once = 0;
+  await assert.rejects(fetchKickChannel('hype', { get: async () => { once++; return Promise.reject(err(403)); }, pauseMs: 1 }), /alınamadı/);
+  assert.equal(once, 1, '403 yeniden denenmez');
 });

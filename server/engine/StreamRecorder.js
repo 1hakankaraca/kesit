@@ -310,11 +310,15 @@ class StreamRecorder {
             : null;
         const quality = /\/(\d{3,4})p\d*\//.exec(playlistUrl)?.[1]?.concat('p') || 'auto';
 
+        const simdi = Date.now();
+        // Başlangıç saati dosyanın İÇERİĞİNİN başladığı an olmalı (sohbet eşlemesi
+        // buna dayanır): kayıt "şimdi"den değil gecmisSn öncesinden başlar. İlk
+        // parça inince parça sınırına göre düzeltilir (bkz. _sonlandir).
         const kayit = await this.db.createStreamRecording({
             userId: this.userId, channelSlug, title: video.title, quality,
+            startedAt: new Date(simdi - gecmisSn * 1000),
         });
         const tsPath = path.join(this.outputDir, `rec-${kayit.id}.ts`);
-        const simdi = Date.now();
 
         let takipci;
         try {
@@ -348,7 +352,7 @@ class StreamRecorder {
             const hata = sonuc.reason === 'error' ? sonuc.error
                 : sonuc.reason === 'ended' ? 'Yayın bitti ya da yayın kaydı akışı durdu'
                     : null;
-            return this._sonlandir({ hata });
+            return this._sonlandir({ hata, ilkMs: takipci.firstStartMs });
         }).catch(err => console.error(`[StreamRecorder:${this.userId}] Sonlandırma hatası: ${err.message}`));
 
         if (devamEt) {
@@ -368,7 +372,7 @@ class StreamRecorder {
      * Ortak bitiriş yolu (elle durdurma, yayın kopması, restart kurtarma):
      * .ts → .mp4 sarmalar, süre/boyut ölçer, DB'yi günceller, panele haber verir.
      */
-    async _sonlandir({ hata }) {
+    async _sonlandir({ hata, ilkMs = null }) {
         const aktif = this.aktif;
         this.aktif = null;
         if (!aktif) return null;
@@ -416,6 +420,8 @@ class StreamRecorder {
             duration_sec: Math.round(duration || (Date.now() - aktif.startedAt) / 1000),
             error: hata || null,
             completed_at: new Date(),
+            // Geçmişe dönük kayıtta dosyanın gerçek başlangıcı (ilk parçanın saati).
+            ...(Number.isFinite(ilkMs) ? { started_at: new Date(ilkMs) } : {}),
         }).catch(() => null);
 
         this._yayinla('recorder:status', { recording: false });
