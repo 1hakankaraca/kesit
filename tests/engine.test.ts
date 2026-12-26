@@ -52,7 +52,9 @@ test('LocalQueue: eşzamanlılık sınırı ve kuyruktan çıkarma', async () =>
   await q.add('c', {});
   const removed = await q.add('d', {});
   await removed.remove();
-  await new Promise((r) => setTimeout(r, 80));
+  // Sabit bekleme yavaş derleme makinesinde yetmiyordu: üçü bitene kadar bekle.
+  for (let i = 0; i < 200 && done.length < 3; i++) await new Promise((r) => setTimeout(r, 10));
+  await new Promise((r) => setTimeout(r, 40)); // çıkarılan 'd' yine de çalışırsa yakalansın
   assert.deepEqual(done.sort(), ['a', 'b', 'c']);
   assert.equal(peak, 2);
   await worker.close();
