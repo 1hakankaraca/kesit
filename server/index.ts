@@ -232,8 +232,8 @@ function parseSignedCookie(header: string | undefined, name: string): string | f
 void VideoEncoder.select('h264');
 vodScanner.start();
 retention.start();
+await ctx.harvester.restore();
 await ctx.autopilot.restore();
-ctx.harvester.restore();
 ctx.hunter.init();
 const purge = setInterval(() => store.purgeExpiredSessions(), 6 * 3_600_000);
 purge.unref();

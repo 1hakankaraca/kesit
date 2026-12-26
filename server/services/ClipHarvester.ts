@@ -54,11 +54,14 @@ export class ClipHarvester {
     private workspaces: Workspaces,
   ) {}
 
-  restore() {
-    for (const row of this.store.getHarvestUsers()) {
-      const cfg = normalizeHarvest(parse(row.clip_harvest));
-      if (cfg.enabled && cfg.channel) this.schedule(row.user_id, 0);
-    }
+  /**
+   * Sunucu açılışı: önceki oturumdan açık kalan takip kapatılır. Takip dinlemeyle
+   * birlikte açılır, dinleme ise yeniden başlatmada sürmez; devam etseydi ekranda
+   * dinleme kapalı görünürken klipler arkada inerdi. Bot takibi açıksa yayın
+   * başlayınca takibi kendisi yeniden açar.
+   */
+  async restore() {
+    for (const row of this.store.getHarvestUsers()) await this.unfollow(row.user_id);
   }
 
   async getConfig(userId: number) {
