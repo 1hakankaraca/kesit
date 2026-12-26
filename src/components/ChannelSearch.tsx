@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { popIn } from '../lib/motion.ts';
 import { api, query } from '../lib/api.ts';
 import { count } from '../lib/format.ts';
 import { Icon } from './Icon.tsx';
@@ -104,7 +105,7 @@ export function ChannelSearch({
       </div>
       <AnimatePresence>
         {open && q.trim().length >= 2 && (
-          <motion.ul id={listId} role="listbox" className="csearch-list" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+          <motion.ul id={listId} role="listbox" className="csearch-list" {...popIn}>
             {hits.length === 0 && !loading && <li className="csearch-empty">Kanal bulunamadı</li>}
             {hits.map((h, i) => (
               <li key={h.slug} role="option" aria-selected={i === cursor}>

@@ -22,35 +22,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Sayfanın arkasında ağır ağır süzülen iki renk bulutu. */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  z-index: -1;
-  width: 70vmax;
-  height: 70vmax;
-  border-radius: 50%;
-  /* Yumuşak leke: filter: blur yerine radyal gradyan — Windows'ta Chrome'un
-     bulanık + hareketli büyük katmanları sürekli titretmesine yol açıyordu.
-     Lekeler sabittir; yalnız renk geçişi (--g1/--g2) yumuşar. */
-  opacity: 0.22;
-  pointer-events: none;
-  transform: translateZ(0);
-}
-
-body::before {
-  top: -32vmax;
-  left: -18vmax;
-  background: radial-gradient(circle at center, var(--g1) 0%, transparent 68%);
-}
-
-body::after {
-  bottom: -40vmax;
-  right: -22vmax;
-  background: radial-gradient(circle at center, var(--g2) 0%, transparent 68%);
-}
-
 h1,
 h2,
 h3,

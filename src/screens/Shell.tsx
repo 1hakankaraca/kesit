@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../components/Icon.tsx';
 import { Toasts, Wordmark } from '../components/basics.tsx';
 import { ContextMenuHost } from '../components/ContextMenu.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
+import { popIn, spring } from '../lib/motion.ts';
 import { isActive, jobsStore, refreshJobs, wireJobEvents } from '../lib/jobs.ts';
 import { liveStore, refreshLive, wireLiveEvents } from '../lib/live.ts';
 import { isActiveTask, refreshTasks, tasksStore, wireTaskEvents } from '../lib/tasks.ts';
@@ -205,7 +206,7 @@ export function Shell() {
                     navigate(sectionPath(item.id));
                   }}
                 >
-                  {current && <motion.span layoutId="rail-thumb" className="rail-thumb" transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} />}
+                  {current && <motion.span layoutId="rail-thumb" className="rail-thumb" transition={spring} />}
                   <span className="rail-icon">
                     <Icon name={item.icon} size={20} />
                   </span>
@@ -338,7 +339,7 @@ function ChannelTabs() {
         {tabs.map((slug) => (
           <div key={slug} className={slug === active ? 'ctab ctab-on' : 'ctab'} role="presentation">
             <button type="button" role="tab" aria-selected={slug === active} className="ctab-main" onClick={() => slug !== active && void save(tabs, slug)}>
-              {slug === active && <motion.span layoutId="ctab-thumb" className="ctab-thumb" transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} />}
+              {slug === active && <motion.span layoutId="ctab-thumb" className="ctab-thumb" transition={spring} />}
               <span className="ctab-label">{slug}</span>
             </button>
             <button type="button" className="ctab-close" onClick={() => close(slug)} aria-label={`${slug} sekmesini kapat`}>
@@ -353,7 +354,7 @@ function ChannelTabs() {
       </div>
       <AnimatePresence>
         {adding && (
-          <motion.div className="menu ctabs-menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+          <motion.div className="menu ctabs-menu" {...popIn}>
             <p className="menu-note">Kick kanalı ara, seç ve kaydet. Her kanal ayrı bir sekme olur; videolar, yayınlar ve kayıtlar seçili sekmenin kanalına göre listelenir.</p>
             {pending ? (
               <div className="ctabs-pending">
@@ -388,11 +389,13 @@ function StatusBar({ recording, watching, bot }: { recording: boolean; watching:
   const first = busyJobs.find((j) => j.status === 'processing') ?? busyJobs[0];
   const pct = first ? progress[first.id] : undefined;
   const total = busyJobs.length + busyTasks.length;
+  // Söyleyecek bir şey yoksa çubuk içeriğin üstünde boşuna durmaz.
+  if (!total && !recording && !watching && !bot) return null;
   return (
     <footer className="shell-status" aria-live="polite">
       <button type="button" className="status-item" onClick={() => navigate(sectionPath('gorevler'))} title="Görevler">
         <span className={total ? 'status-dot status-dot-busy' : 'status-dot'} aria-hidden="true" />
-        {total ? `${total} iş sürüyor` : 'Hazır'}
+        {total ? `${total} iş sürüyor` : 'Süren iş yok'}
       </button>
       {first && (
         <span className="status-item status-job">
@@ -407,7 +410,6 @@ function StatusBar({ recording, watching, bot }: { recording: boolean; watching:
           )}
         </span>
       )}
-      <span className="status-spacer" />
       {recording && (
         <button type="button" className="status-item status-live" onClick={() => navigate(sectionPath('canli'))}>
           <span className="status-dot" aria-hidden="true" /> Kaydediliyor
@@ -472,7 +474,7 @@ function UserMenu() {
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div className="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+          <motion.div className="menu" {...popIn}>
             {user.kind === 'guest' && <p className="menu-note">Misafir oturumu bu tarayıcıya bağlı. Çıkış yaparsan bu çalışmalara geri dönemezsin; dosyalar bilgisayarda kalır.</p>}
             <button type="button" className="menu-item" onClick={() => navigate(sectionPath('ayarlar'))}>
               <Icon name="gear" size={16} /> Ayarlar

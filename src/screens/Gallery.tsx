@@ -7,6 +7,7 @@ import { PublishDialog, platformLabel } from '../components/PublishDialog.tsx';
 import { openMenu, openMenuAt } from '../components/ContextMenu.tsx';
 import { DropTarget, FolderGlyph, RenameInput, folderActions, loadCwd, moveTargets, pathTo, saveCwd, setDragPayload, subtree, type DragPayload } from './galleryFolders.tsx';
 import { Empty, Field, Progress, Segmented, Spinner, WorkspaceHead } from '../components/basics.tsx';
+import { spring } from '../lib/motion.ts';
 import { api } from '../lib/api.ts';
 import { useChannelScope } from '../lib/channelScope.ts';
 import { openInEditor } from '../lib/editorOpen.ts';
@@ -712,7 +713,7 @@ function Grid({ jobs, loaded, recordings, projects, progress, onDeleted }: { job
 
       <AnimatePresence>
         {selecting && (
-          <motion.div className="action-bar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} role="toolbar" aria-label="Seçim işlemleri">
+          <motion.div className="action-bar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={spring} role="toolbar" aria-label="Seçim işlemleri">
             <b>{chosen.length ? `${chosen.length} öğe seçildi` : 'Kartlara tıklayarak seç'}</b>
             {chosen.length < selectable.length && (
               <button type="button" className="btn btn-quiet btn-small" onClick={() => setSelected(new Set(selectable.map((i) => i.key)))}>

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { popIn } from '../lib/motion.ts';
 import { createStore } from '../lib/store.ts';
 import { Icon, type IconName } from './Icon.tsx';
 
@@ -167,10 +168,7 @@ function MenuList({ x, y, items, title, autoFocus, onBack, flipFrom }: { x: numb
         role="menu"
         tabIndex={-1}
         style={{ left: pos.x, top: pos.y }}
-        initial={{ opacity: 0, scale: 0.96, y: -4 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.08 } }}
-        transition={{ duration: 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+        {...popIn}
         onKeyDown={onKey}
         onContextMenu={(e) => e.preventDefault()}
       >

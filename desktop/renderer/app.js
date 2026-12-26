@@ -1,6 +1,8 @@
 /* Kesit App arayüzü — tek dosya, çerçevesiz. window.kesit preload'dan gelir. */
 const $ = (id) => document.getElementById(id);
 const k = window.kesit;
+// Mac'te pencere zemini sistemin camı (bkz. styles.css .mac)
+document.documentElement.classList.toggle('mac', navigator.userAgent.includes('Macintosh'));
 
 const STATE = {
   stopped: { title: 'Sunucu kapalı', tone: 'off' },

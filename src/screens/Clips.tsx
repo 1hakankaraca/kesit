@@ -4,6 +4,7 @@ import { AlignDialog, type ManualLayout } from '../components/AlignDialog.tsx';
 import { HlsVideo } from '../components/HlsVideo.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Empty, Modal, Segmented, Spinner, Switch, WorkspaceHead } from '../components/basics.tsx';
+import { spring } from '../lib/motion.ts';
 import { api, query } from '../lib/api.ts';
 import { count, duration, relative } from '../lib/format.ts';
 import { refreshJobs } from '../lib/jobs.ts';
@@ -361,7 +362,7 @@ export function Clips() {
 
       <AnimatePresence>
         {selected.size > 0 && (
-          <motion.div className="action-bar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}>
+          <motion.div className="action-bar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={spring}>
             <b>{selected.size} klip seçildi</b>
             <button type="button" className="btn btn-quiet btn-small" onClick={() => setSelected(new Map())}>
               Temizle

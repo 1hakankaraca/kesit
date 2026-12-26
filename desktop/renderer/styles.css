@@ -15,13 +15,20 @@
 
 :root {
   --tape: #53fc18;
-  --tape-hover: #75fd46;
   --tape-ink: #090b0f;
-  --paper: #ffffff;
-  --surface: #f4f5f6;
-  --sunken: #e8eaed;
+  --tape-fill: linear-gradient(180deg, #7dff50, #4bf012);
+  --tape-rim: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(9 60 0 / 0.12);
+  --flow: linear-gradient(90deg, #17c9a4, #53fc18);
+  --card: rgb(255 255 255 / 0.68);
+  --card-rim: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 3px rgb(9 11 15 / 0.05);
+  --btn-glass: rgb(9 11 15 / 0.09);
+  --btn-glass-hover: rgb(9 11 15 / 0.15);
+  --btn-rim: inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --ambient: radial-gradient(90vw 50vh at -8% -8%, rgb(110 240 60 / 0.34), transparent 70%), radial-gradient(90vw 60vh at 108% 106%, rgb(40 205 180 / 0.32), transparent 70%);
+  --paper: #f2f3f5;
+  --surface: #ffffff;
+  --sunken: rgb(9 11 15 / 0.07);
   --raised: #d6d9de;
-  --hover: #c9cdd3;
   --ink: #090b0f;
   --ink-2: #4a4f57;
   --ink-3: #5c626b;
@@ -36,11 +43,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --card: rgb(28 32 36 / 0.58);
+    --card-rim: inset 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 1px 0 rgb(255 255 255 / 0.06);
+    --btn-glass: rgb(255 255 255 / 0.13);
+    --btn-glass-hover: rgb(255 255 255 / 0.21);
+    --btn-rim: inset 0 0 0 1px rgb(255 255 255 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.14);
+    --ambient: radial-gradient(90vw 50vh at -8% -8%, rgb(83 252 24 / 0.2), transparent 70%), radial-gradient(90vw 60vh at 108% 106%, rgb(0 190 160 / 0.2), transparent 70%);
     --paper: #090b0f;
     --surface: #14171b;
-    --sunken: #23272b;
+    --sunken: rgb(255 255 255 / 0.09);
     --raised: #3a3d43;
-    --hover: #454950;
     --ink: #ffffff;
     --ink-2: #d3d6db;
     --ink-3: #a9adb5;
@@ -69,11 +81,32 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  background: var(--ambient), var(--paper);
   color: var(--ink);
   font: 14px/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+}
+
+/* macOS: zemin sistemin kendi camıdır (main.cjs: vibrancy), üstüne ışık ve ince ton gelir */
+.mac body {
+  background: var(--ambient), color-mix(in srgb, var(--paper) 45%, transparent);
+}
+
+/* Pencere düğmeleri başlığın solunda durur */
+.mac .top {
+  padding-left: 92px;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root:root {
+    --ambient: linear-gradient(transparent, transparent);
+    --card: var(--surface);
+  }
+
+  .mac body {
+    background: var(--paper);
+  }
 }
 
 .top {
@@ -123,9 +156,10 @@ h1 {
 
 
 .card {
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--surface);
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--card-rim);
 }
 
 
@@ -211,22 +245,24 @@ h2 {
   justify-content: center;
   gap: 8px;
   min-height: 40px;
-  padding: 8px 16px;
+  padding: 8px 18px;
   border: 0;
-  border-radius: 8px;
-  background: var(--raised);
+  border-radius: 999px;
+  background: var(--btn-glass);
+  box-shadow: var(--btn-rim);
   color: var(--ink);
   font: 600 14px/20px var(--font);
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, filter 0.15s, scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--btn-glass-hover);
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.98);
+  scale: 0.96;
+  transition-duration: 0.08s;
 }
 
 .btn:disabled {
@@ -235,22 +271,21 @@ h2 {
 }
 
 .btn-accent {
-  background: var(--tape);
+  background: var(--tape-fill);
+  box-shadow: var(--tape-rim);
   color: var(--tape-ink);
 }
 
 .btn-primary {
-  background: var(--tape);
+  background: var(--tape-fill);
+  box-shadow: var(--tape-rim);
   color: var(--tape-ink);
-}
-
-.btn-secondary {
-  background: var(--raised);
 }
 
 .btn-accent:hover:not(:disabled),
 .btn-primary:hover:not(:disabled) {
-  background: var(--tape-hover);
+  background: var(--tape-fill);
+  filter: brightness(1.08);
 }
 
 .btn:focus-visible,
@@ -271,6 +306,7 @@ a:focus-visible {
 
 .btn-quiet {
   background: transparent;
+  box-shadow: none;
   color: var(--ink-2);
 }
 
@@ -295,7 +331,7 @@ a:focus-visible {
 .err {
   margin: 10px 0 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--mark) 10%, var(--surface));
   color: var(--mark);
   font-size: 12.5px;
@@ -313,7 +349,7 @@ a:focus-visible {
   display: block;
   height: 100%;
   width: 0;
-  background: var(--tape);
+  background: var(--flow);
   transition: width 0.3s;
 }
 
@@ -329,7 +365,7 @@ a:focus-visible {
   margin: 0;
   min-height: 140px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--sunken);
   color: var(--ink-2);
   font: 11.5px/1.5 var(--font-mono);
@@ -379,7 +415,7 @@ a:focus-visible {
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--sunken);
   color: var(--ink);
   font: 13.5px var(--font);
@@ -414,7 +450,7 @@ a:focus-visible {
 .btn-icon {
   width: 40px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: 50%;
 }
 
 .view {
@@ -465,7 +501,7 @@ a:focus-visible {
   display: grid;
   place-items: center;
   height: 120px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #f3eefe;
 }
 
@@ -511,7 +547,7 @@ a:focus-visible {
   gap: 10px;
   align-items: start;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--sunken);
 }
 

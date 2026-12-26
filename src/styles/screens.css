@@ -1203,7 +1203,7 @@
   height: 14px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-s);
+  border-radius: 4px;
   background: var(--sunken);
 }
 
@@ -3458,7 +3458,6 @@ button.rail-phone {
 
 .onb-shell {
   min-height: 100dvh;
-  background: var(--paper);
 }
 
 .onb {

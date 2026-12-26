@@ -1,7 +1,12 @@
 /*
- * Renk, yazı ve ölçü değerleri. Dil kick.com'un güncel arayüzünden ölçüldü:
- * neredeyse siyah zemin, kenarlıksız düz gri yüzeyler, tek yeşil. Yeşil yalnız
- * asıl düğme, seçili durum ve canlı yayın içindir; süs olarak kullanılmaz.
+ * Renk, yazı ve ölçü değerleri. Renk ve düzen kick.com'dan (neredeyse siyah
+ * zemin, kenarlıksız gri yüzey, tek yeşil), malzeme ve biçim Apple'ın Liquid
+ * Glass dilinden. Yeşil yalnız asıl düğme, seçili durum ve canlı yayın içindir.
+ *
+ * Cam (--glass) yalnız içeriğin ÜSTÜNDE duran gezinme ve denetim katmanınadır:
+ * sol menü, üst ve alt çubuklar, açılır menü, pencere, bildirim. İçerik kartları
+ * (--card) yarı saydamdır ama bulanıklaştırmaz: arkalarında yalnız zemin ışığı
+ * (--ambient) vardır. Gradyan Kick yeşili ile turkuaz arasında kalır.
  *
  *   --tape / --tape-ink     dolu yeşil zemin ve üstündeki koyu yazı (iki temada aynı)
  *   --green / --on-green  yazı, çizgi ve ilerleme çubuğu yeşili (açık temada koyulaşır)
@@ -24,22 +29,33 @@
   --font-display: var(--font-body);
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
 
-  /* 4: kapak, rozet, menü · 8: düğme, girdi · 12: menü öğesi, panel */
-  --r-s: 4px;
-  --r-m: 8px;
-  --r-l: 12px;
+  /* İç içe köşeler eş merkezli: dış yarıçap = iç yarıçap + aradaki boşluk.
+     8: küçük parça · 12: kapak, girdi · 20: panel, menü · 28: pencere · hap: düğme */
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Kritik sönümlü yay: hızlı başlar, taşmadan oturur */
+  --ease-spring: linear(0, 0.18 8%, 0.48 18%, 0.72 28%, 0.87 39%, 0.95 52%, 0.985 68%, 1);
 
   --tape: #53fc18;
   --tape-hover: #75fd46;
+  /* Renkli cam: ışık üstten vurur */
+  --tape-fill: linear-gradient(180deg, #7dff50, #4bf012);
+  --tape-rim: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(9 60 0 / 0.12);
+  --flow: linear-gradient(90deg, #17c9a4, #53fc18);
   --tape-ink: #090b0f;
   --tape-edge: rgb(0 0 0 / 0.2);
 
   /* Görüntü üstündeki rozetler her iki temada koyu zemin üstünde durur. */
   --overlay: rgb(9 11 15 / 0.72);
   --overlay-ink: #ffffff;
+
+  --glass-filter: blur(24px) saturate(1.6);
+  --glass-filter-thick: blur(40px) saturate(1.8);
 }
 
 /* ── Koyu (varsayılan) ── */
@@ -70,9 +86,31 @@
   --ok: #53fc18;
   --warn: #ffc043;
 
+  --card: rgb(28 32 36 / 0.58);
+  --card-hover: rgb(48 53 58 / 0.7);
+  --card-rim: inset 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --btn-glass: rgb(255 255 255 / 0.13);
+  --btn-glass-hover: rgb(255 255 255 / 0.21);
+  --btn-rim: inset 0 0 0 1px rgb(255 255 255 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --ambient:
+    radial-gradient(60vw 52vh at -4% -8%, rgb(83 252 24 / 0.2), transparent 70%),
+    radial-gradient(58vw 62vh at 106% 104%, rgb(0 190 160 / 0.2), transparent 70%),
+    radial-gradient(44vw 40vh at 82% -12%, rgb(0 150 140 / 0.14), transparent 70%);
+
+  --glass: rgb(34 36 39 / 0.6);
+  --glass-thick: rgb(30 32 35 / 0.88);
+  --glass-solid: #1c2025;
+  --segment: #5a5f67;
+  --segment-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --glass-hover: rgb(255 255 255 / 0.1);
+  --glass-on: rgb(255 255 255 / 0.16);
+  /* Işığı yakalayan kenar: üstte parlak, çevrede ince */
+  --glass-rim: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.16);
+  --glass-shadow: 0 8px 28px rgb(0 0 0 / 0.36);
+
   --shadow: none;
-  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
-  --backdrop: rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 16px 48px rgb(0 0 0 / 0.56);
+  --backdrop: rgb(0 0 0 / 0.56);
 
   color-scheme: dark;
 }
@@ -84,10 +122,10 @@
   --g1: var(--green);
   --g2: var(--green);
 
-  --paper: #ffffff;
-  --rail: #ffffff;
-  --surface: #f4f5f6;
-  --sunken: #e8eaed;
+  --paper: #f2f3f5;
+  --rail: #f2f3f5;
+  --surface: #ffffff;
+  --sunken: #e6e8ec;
   --popover: #ffffff;
   --raised: #d6d9de;
   --hover: #c9cdd3;
@@ -104,9 +142,30 @@
   --ok: #1a6e00;
   --warn: #8a5300;
 
+  --card: rgb(255 255 255 / 0.68);
+  --card-hover: rgb(255 255 255 / 0.95);
+  --card-rim: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 3px rgb(9 11 15 / 0.05);
+  --btn-glass: rgb(9 11 15 / 0.09);
+  --btn-glass-hover: rgb(9 11 15 / 0.15);
+  --btn-rim: inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --ambient:
+    radial-gradient(60vw 52vh at -4% -8%, rgb(110 240 60 / 0.34), transparent 70%),
+    radial-gradient(58vw 62vh at 106% 104%, rgb(40 205 180 / 0.32), transparent 70%),
+    radial-gradient(44vw 40vh at 82% -12%, rgb(120 225 205 / 0.28), transparent 70%);
+
+  --glass: rgb(255 255 255 / 0.66);
+  --glass-thick: rgb(255 255 255 / 0.88);
+  --glass-solid: #ffffff;
+  --segment: #ffffff;
+  --segment-shadow: 0 1px 4px rgb(9 11 15 / 0.14);
+  --glass-hover: rgb(9 11 15 / 0.06);
+  --glass-on: rgb(9 11 15 / 0.1);
+  --glass-rim: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(9 11 15 / 0.07);
+  --glass-shadow: 0 8px 28px rgb(9 11 15 / 0.1);
+
   --shadow: none;
-  --shadow-pop: 0 8px 24px rgb(9 11 15 / 0.18);
-  --backdrop: rgb(9 11 15 / 0.45);
+  --shadow-pop: 0 16px 48px rgb(9 11 15 / 0.2);
+  --backdrop: rgb(9 11 15 / 0.32);
 
   color-scheme: light;
 }
@@ -119,10 +178,10 @@
     --g1: var(--green);
     --g2: var(--green);
 
-    --paper: #ffffff;
-    --rail: #ffffff;
-    --surface: #f4f5f6;
-    --sunken: #e8eaed;
+    --paper: #f2f3f5;
+    --rail: #f2f3f5;
+    --surface: #ffffff;
+    --sunken: #e6e8ec;
     --popover: #ffffff;
     --raised: #d6d9de;
     --hover: #c9cdd3;
@@ -139,10 +198,49 @@
     --ok: #1a6e00;
     --warn: #8a5300;
 
+    --card: rgb(255 255 255 / 0.68);
+    --card-hover: rgb(255 255 255 / 0.95);
+    --card-rim: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 3px rgb(9 11 15 / 0.05);
+    --btn-glass: rgb(9 11 15 / 0.09);
+    --btn-glass-hover: rgb(9 11 15 / 0.15);
+    --btn-rim: inset 0 1px 0 rgb(255 255 255 / 0.5);
+    --ambient:
+      radial-gradient(60vw 52vh at -4% -8%, rgb(110 240 60 / 0.34), transparent 70%),
+      radial-gradient(58vw 62vh at 106% 104%, rgb(40 205 180 / 0.32), transparent 70%),
+      radial-gradient(44vw 40vh at 82% -12%, rgb(120 225 205 / 0.28), transparent 70%);
+
+    --glass: rgb(255 255 255 / 0.66);
+    --glass-thick: rgb(255 255 255 / 0.88);
+    --glass-solid: #ffffff;
+    --segment: #ffffff;
+    --segment-shadow: 0 1px 4px rgb(9 11 15 / 0.14);
+    --glass-hover: rgb(9 11 15 / 0.06);
+    --glass-on: rgb(9 11 15 / 0.1);
+    --glass-rim: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(9 11 15 / 0.07);
+    --glass-shadow: 0 8px 28px rgb(9 11 15 / 0.1);
+
     --shadow: none;
-    --shadow-pop: 0 8px 24px rgb(9 11 15 / 0.18);
-    --backdrop: rgb(9 11 15 / 0.45);
+    --shadow-pop: 0 16px 48px rgb(9 11 15 / 0.2);
+    --backdrop: rgb(9 11 15 / 0.32);
 
     color-scheme: light;
+  }
+}
+
+/* Saydamlığı kapatan ya da yüksek karşıtlık isteyen kullanıcıda cam düz yüzeye döner. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root:root {
+    --card: var(--surface);
+    --ambient: none;
+    --glass: var(--glass-solid);
+    --glass-thick: var(--glass-solid);
+    --glass-filter: none;
+    --glass-filter-thick: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root:root {
+    --glass-rim: inset 0 0 0 1px var(--ink-3);
   }
 }

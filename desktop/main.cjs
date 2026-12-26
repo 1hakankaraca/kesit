@@ -7,7 +7,7 @@
  * indirilir) kurar. Sunucu ayrı bir süreç olarak çalışır; pencere kapansa da
  * tepsi simgesinden yaşamaya devam eder.
  */
-const { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog, nativeTheme } = require('electron');
 const { spawn, execFile } = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
@@ -825,7 +825,10 @@ function createWindow() {
     minWidth: 440,
     minHeight: 560,
     title: 'Kesit App',
-    backgroundColor: '#eef1f4',
+    // macOS: zemin sistemin yarı saydam malzemesi; diğerlerinde temaya uyan düz renk.
+    ...(IS_MAC
+      ? { vibrancy: 'under-window', titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 20, y: 31 }, backgroundColor: '#00000000' }
+      : { backgroundColor: nativeTheme.shouldUseDarkColors ? '#090b0f' : '#f2f3f5' }),
     icon: iconPath('icon.png'),
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },

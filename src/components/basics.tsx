@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { spring } from '../lib/motion.ts';
 import { GUIDES, type GuideKey } from '../lib/guides.ts';
 import { dismiss, useToasts } from '../lib/toast.ts';
 import { Icon, type IconName } from './Icon.tsx';
@@ -37,7 +38,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
             disabled={opt.disabled}
             onClick={() => !active && onChange(opt.value)}
           >
-            {active && <motion.span layoutId={`seg-${id}`} className="segmented-thumb" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+            {active && <motion.span layoutId={`seg-${id}`} className="segmented-thumb" transition={spring} />}
             <span className="segmented-label">{opt.label}</span>
           </button>
         );
@@ -166,10 +167,10 @@ export function Modal({
             role="dialog"
             aria-modal="true"
             className={['modal', wide && 'modal-wide', className].filter(Boolean).join(' ')}
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            transition={spring}
           >
             <span className="panel-tape" aria-hidden="true" />
             <header className="modal-head">
@@ -200,7 +201,8 @@ export function Toasts() {
             className={`toast toast-${t.tone}`}
             initial={{ opacity: 0, y: 16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 40 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={spring}
           >
             <Icon name={t.tone === 'error' ? 'x' : t.tone === 'info' && t.action?.label === 'Geri al' ? 'trash' : 'check'} size={16} />
             <span>{t.text}</span>
