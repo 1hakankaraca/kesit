@@ -35,7 +35,7 @@ export interface MessagePage {
   cursor: string | null;
 }
 
-export type PageFetcher = (channelId: number, cursor: string) => Promise<MessagePage>;
+export type PageFetcher = (channelId: number, cursor: string, signal?: { aborted: boolean }) => Promise<MessagePage>;
 
 /** Sohbetin bağlanacağı yayın: kanal ve kaynağın 0. saniyesinin duvar saati. */
 export interface ChatBinding {
@@ -166,17 +166,23 @@ export async function fetchMessageRange(
   const total = Math.max(1, toMs - fromMs);
   let covered = 0;
   let next = 0;
+  // Bir işçi hata verince (ya da iptalde) diğerleri de bırakır; arkada çalışıp ilerleme bildirmeye devam etmesinler.
+  let halted = false;
+  const report = (count: number) => {
+    if (!halted) onProgress?.(Math.min(total, covered), total, count);
+  };
 
   const worker = async () => {
-    while (next < slices.length) {
+    while (next < slices.length && !halted) {
       const slice = slices[next++];
       // İmleç dilimin sonundan biraz ileriden başlar: Kick'in sıralama zamanı ile mesajın
       // kendi damgası arasındaki küçük fark yüzünden sınırdaki mesaj kaçmasın.
       let cursor = String(Math.round((slice.to + 1500) * 1000));
       let reached = slice.to;
       for (let page = 0; page < 20_000; page++) {
+        if (halted) return;
         if (signal?.aborted) throw new HttpError(499, 'İptal edildi');
-        const res = await fetchPage(channelId, cursor);
+        const res = await fetchPage(channelId, cursor, signal);
         if (!res.messages.length) break;
         let oldest = Infinity;
         for (const m of res.messages) {
@@ -189,7 +195,7 @@ export async function fetchMessageRange(
         const progressed = Math.max(0, reached - Math.max(slice.from, oldest));
         covered += progressed;
         reached = Math.min(reached, Math.max(slice.from, oldest));
-        onProgress?.(Math.min(total, covered), total, found.size);
+        report(found.size);
         if (oldest < slice.from) break;
         // İmleç geriye gitmiyorsa (aynı sayfa) sonsuz döngüye girme.
         if (!res.cursor || !(Number(res.cursor) < Number(cursor))) break;
@@ -197,26 +203,67 @@ export async function fetchMessageRange(
         if (pauseMs) await sleep(pauseMs);
       }
       covered += Math.max(0, reached - slice.from);
-      onProgress?.(Math.min(total, covered), total, found.size);
+      report(found.size);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(WORKERS, slices.length) }, worker));
+  const guarded = () =>
+    worker().catch((err) => {
+      halted = true;
+      throw err;
+    });
+  await Promise.all(Array.from({ length: Math.min(WORKERS, slices.length) }, guarded));
   return [...found.values()];
 }
 
-/** Kick'ten bir mesaj sayfası; geçici hatalarda (429/5xx/ağ) artan beklemeyle yeniden dener. */
-export const kickPage: PageFetcher = async (channelId, cursor) => {
+/**
+ * Kick'in mesaj uç noktası saniyede birkaç isteği kabul ediyor; fazlasına 429
+ * veriyor ve reddedilen istekler biriktikçe daha da sıkılaşıyor. Bütün
+ * işçiler tek bir sıradan geçer: istekler arası boşluk 429 gelince açılır,
+ * başarılı isteklerle yavaşça daralır. Böylece reddedilmeden en yüksek hızda kalınır.
+ */
+const kickPace = { gapMs: 300, nextAt: 0, bumpedAt: 0 };
+const PACE_MIN_MS = 120;
+const PACE_MAX_MS = 4000;
+
+async function kickSlot() {
+  const now = Date.now();
+  const at = Math.max(now, kickPace.nextAt);
+  kickPace.nextAt = at + kickPace.gapMs;
+  if (at > now) await sleep(at - now);
+}
+
+/** Kick'ten bir mesaj sayfası; geçici hatalarda (429/5xx/ağ) yeniden dener. */
+/** Testler ve ölçüm için: sınırlayıcının o anki istek aralığı (ms). */
+export const kickPaceGap = () => Math.round(kickPace.gapMs);
+
+export const kickPage: PageFetcher = async (channelId, cursor, signal) => {
   let lastErr: unknown = null;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (signal?.aborted) throw new HttpError(499, 'İptal edildi');
+    await kickSlot();
+    if (signal?.aborted) throw new HttpError(499, 'İptal edildi');
     try {
       const res = await axios.get(`https://kick.com/api/v2/channels/${channelId}/messages`, { params: { cursor }, headers: BROWSER_HEADERS, timeout: 15_000 });
+      kickPace.gapMs = Math.max(PACE_MIN_MS, kickPace.gapMs * 0.98);
       const d = res.data?.data ?? {};
       return { messages: Array.isArray(d.messages) ? d.messages : [], cursor: d.cursor ? String(d.cursor) : null };
     } catch (err) {
       lastErr = err;
-      const status = (err as { response?: { status?: number } }).response?.status;
+      const res = (err as { response?: { status?: number; headers?: Record<string, unknown> } }).response;
+      const status = res?.status;
       if (status && status !== 429 && status < 500) break;
-      await sleep(1500 * (attempt + 1));
+      if (status === 429) {
+        // Aynı anda dönen birkaç 429 tek bir yavaşlama sayılır.
+        if (Date.now() - kickPace.bumpedAt > 2000) {
+          kickPace.gapMs = Math.min(PACE_MAX_MS, kickPace.gapMs * 1.5);
+          kickPace.bumpedAt = Date.now();
+        }
+        const retryAfter = Number(res?.headers?.['retry-after']);
+        const hold = retryAfter > 0 ? Math.min(30, retryAfter) * 1000 : 1000;
+        kickPace.nextAt = Math.max(kickPace.nextAt, Date.now() + hold);
+      } else {
+        await sleep(Math.min(10_000, 800 * (attempt + 1)));
+      }
     }
   }
   const status = (lastErr as { response?: { status?: number } })?.response?.status;
@@ -267,6 +314,7 @@ export async function fetchKickChannel(slug: string, { get = kickJson, pauseMs =
 
 interface Active {
   promise: Promise<ChatData>;
+  signal: { aborted: boolean };
 }
 
 /**
@@ -381,12 +429,26 @@ export class ChatHistory {
     const key = `${userId}:${projectId}:${asset.id}`;
     const running = this.active.get(key);
     if (running) return running.promise;
-    const promise = this.fetchInto(userId, projectId, asset, ranges).finally(() => this.active.delete(key));
-    this.active.set(key, { promise });
+    const signal = { aborted: false };
+    const promise = this.fetchInto(userId, projectId, asset, ranges, signal).finally(() => this.active.delete(key));
+    this.active.set(key, { promise, signal });
     return promise;
   }
 
-  private async fetchInto(userId: number, projectId: number, asset: { id: string; duration: number; origin: AssetOrigin }, ranges: ChatRange[]): Promise<ChatData> {
+  /** Süren çekimi durdurur; o ana kadar çekilenler saklanmaz. */
+  cancel(userId: number, projectId: number, assetId: string): boolean {
+    const running = this.active.get(`${userId}:${projectId}:${assetId}`);
+    if (running) running.signal.aborted = true;
+    return Boolean(running);
+  }
+
+  private async fetchInto(
+    userId: number,
+    projectId: number,
+    asset: { id: string; duration: number; origin: AssetOrigin },
+    ranges: ChatRange[],
+    signal: { aborted: boolean } = { aborted: false },
+  ): Promise<ChatData> {
     const bind = await this.binding(userId, asset.origin);
     if (!SLUG_PATTERN.test(bind.channel)) throw badRequest('Kanal adı geçersiz');
     let data = this.read(userId, projectId, asset.id);
@@ -405,8 +467,20 @@ export class ChatHistory {
     const totalSec = missing.reduce((s, r) => s + (r.end - r.start), 0);
     if (totalSec > MAX_FETCH_SEC) throw badRequest('Tek seferde en fazla 8 saatlik sohbet çekilebilir — videoyu daha kısa parçalarla kullan');
 
-    const emit = (percent: number, count: number, extra: Record<string, unknown> = {}) => this.io.to(`user:${userId}`).emit('chat:progress', { projectId, assetId: asset.id, percent, count, ...extra });
-    emit(0, data?.messages.length ?? 0);
+    const send = (percent: number, count: number, extra: Record<string, unknown> = {}) => this.io.to(`user:${userId}`).emit('chat:progress', { projectId, assetId: asset.id, percent, count, ...extra });
+    // Her sayfada değil: yüzde değişince ya da saniyede bir (editör her olayda yeniden çizilir).
+    let lastPercent = -1;
+    let lastAt = 0;
+    let closed = false;
+    const emit = (percent: number, count: number) => {
+      if (closed) return;
+      const now = Date.now();
+      if (percent === lastPercent && now - lastAt < 1000) return;
+      lastPercent = percent;
+      lastAt = now;
+      send(percent, count);
+    };
+    send(0, data?.messages.length ?? 0, { totalSec: Math.round(totalSec) });
     const byId = new Map<string, ChatMessage>((data?.messages ?? []).map((m) => [m.id, m]));
     let doneSec = 0;
     try {
@@ -414,6 +488,7 @@ export class ChatHistory {
         const span = r.end - r.start;
         const raw = await fetchMessageRange(channel.id, bind.baseMs + r.start * 1000, bind.baseMs + r.end * 1000, {
           fetchPage: this.fetchPage,
+          signal,
           onProgress: (done, total, count) => emit(Math.min(99, Math.floor(((doneSec + (done / total) * span) / totalSec) * 100)), byId.size + count),
         });
         for (const m of raw) {
@@ -423,7 +498,8 @@ export class ChatHistory {
         doneSec += span;
       }
     } catch (err) {
-      emit(0, byId.size, { failed: true });
+      closed = true;
+      send(0, byId.size, signal.aborted ? { failed: true, cancelled: true } : { failed: true });
       throw err;
     }
 
@@ -443,7 +519,7 @@ export class ChatHistory {
     const file = this.dataFile(userId, projectId, asset.id);
     fs.writeFileSync(`${file}.tmp`, JSON.stringify(next));
     fs.renameSync(`${file}.tmp`, file);
-    emit(100, next.messages.length, { done: true });
+    send(100, next.messages.length, { done: true });
     return next;
   }
 

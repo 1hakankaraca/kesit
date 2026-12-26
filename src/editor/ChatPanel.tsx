@@ -3,6 +3,7 @@ import { FORMAT_SIZE, type Clip, type Project } from '../../shared/project.ts';
 import { Icon } from '../components/Icon.tsx';
 import { Field, Segmented, Spinner, Switch } from '../components/basics.tsx';
 import { duration } from '../lib/format.ts';
+import type { ChatFetch } from './useChat.ts';
 
 type Update = (fn: (p: Project) => Project, record?: boolean) => void;
 
@@ -36,8 +37,8 @@ export function ChatPanel({
   layer: ChatLayer;
   clip: Clip;
   data: ChatData | null | undefined;
-  /** Çekim sürüyorsa yüzde */
-  busy: number | undefined;
+  /** Çekim sürüyorsa ilerlemesi */
+  busy: ChatFetch | undefined;
   onChange: Update;
   onBegin: () => void;
   onEnd: () => void;
@@ -68,7 +69,7 @@ export function ChatPanel({
         </p>
         {busy !== undefined ? (
           <p className="muted epanel-note">
-            <Spinner size={12} /> Sohbet Kick'ten çekiliyor… %{busy}
+            <Spinner size={12} /> Sohbet Kick'ten çekiliyor… %{busy.percent} · {busy.count.toLocaleString('tr-TR')} mesaj
           </p>
         ) : data === undefined ? (
           <p className="muted epanel-note">

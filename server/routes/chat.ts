@@ -62,6 +62,14 @@ export function chatRoutes({ projects, chatHistory }: AppContext) {
     res.json({ chat });
   });
 
+  /** Süren sohbet çekimini durdurur. */
+  r.delete('/projects/:id/assets/:aid/chat/fetch', (req, res) => {
+    const userId = req.user!.id;
+    const projectId = intParam(req.params.id);
+    const assetId = idParam(req.params.aid, 'Varlık kimliği');
+    res.json({ cancelled: chatHistory.cancel(userId, projectId, assetId) });
+  });
+
   /* ── Görseller ─────────────────────────────────────────────────────────── */
 
   r.get('/chat/emote/:eid', async (req, res) => {

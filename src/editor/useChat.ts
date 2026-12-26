@@ -4,16 +4,28 @@ import { api } from '../lib/api.ts';
 import { useSocketEvent } from '../lib/socket.ts';
 import { ChatImages, chatFontsReady } from './chatRender.ts';
 
+/** Süren bir sohbet çekimi */
+export interface ChatFetch {
+  percent: number;
+  /** Şu ana kadar toplanan mesaj */
+  count: number;
+  /** Bu sayfada izlenmeye başlandığı an ve o andaki yüzde (kalan süre tahmini için) */
+  startedAt: number;
+  startPercent: number;
+}
+
 export interface ChatStore {
   /** Varlık kimliği → sohbet verisi (undefined: yükleniyor, null: henüz çekilmemiş) */
   data: Record<string, ChatData | null | undefined>;
   images: ChatImages;
   /** Görsel/yazı tipi yüklendikçe artar; önizleme yeniden çizilir */
   version: number;
-  /** Çekimi süren varlıklar → yüzde */
-  busy: Record<string, number>;
+  /** Çekimi süren varlıklar */
+  busy: Record<string, ChatFetch>;
   /** Sohbeti (eksik bölümlerini) Kick'ten çeker ve saklar */
   ensure: (assetId: string, ranges?: ChatRange[]) => Promise<ChatData>;
+  /** Süren çekimi durdurur */
+  cancel: (assetId: string) => Promise<void>;
 }
 
 /**
@@ -24,7 +36,7 @@ export interface ChatStore {
 export function useChat(projectId: number, chats: readonly ChatLayer[]): ChatStore {
   const [data, setData] = useState<Record<string, ChatData | null | undefined>>({});
   const [version, setVersion] = useState(0);
-  const [busy, setBusy] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState<Record<string, ChatFetch>>({});
   const images = useMemo(() => new ChatImages(), []);
   const requested = useRef(new Set<string>());
 
@@ -57,19 +69,29 @@ export function useChat(projectId: number, chats: readonly ChatLayer[]): ChatSto
     }
   }, [assetKey, projectId]);
 
-  useSocketEvent<{ projectId: number; assetId: string; percent: number; done?: boolean; failed?: boolean }>('chat:progress', (e) => {
+  useSocketEvent<{ projectId: number; assetId: string; percent: number; count?: number; done?: boolean; failed?: boolean }>('chat:progress', (e) => {
     if (e.projectId !== projectId) return;
     setBusy((b) => {
       const next = { ...b };
       if (e.done || e.failed) delete next[e.assetId];
-      else next[e.assetId] = e.percent;
+      else {
+        const prev = b[e.assetId];
+        next[e.assetId] = { percent: e.percent, count: e.count ?? prev?.count ?? 0, startedAt: prev?.startedAt ?? Date.now(), startPercent: prev?.startPercent ?? e.percent };
+      }
       return next;
     });
   });
 
+  const cancel = useCallback(
+    async (assetId: string) => {
+      await api.del(`/api/projects/${projectId}/assets/${assetId}/chat/fetch`);
+    },
+    [projectId],
+  );
+
   const ensure = useCallback(
     async (assetId: string, ranges?: ChatRange[]) => {
-      setBusy((b) => ({ ...b, [assetId]: b[assetId] ?? 0 }));
+      setBusy((b) => ({ ...b, [assetId]: b[assetId] ?? { percent: 0, count: 0, startedAt: Date.now(), startPercent: 0 } }));
       try {
         const res = await api.post<{ chat: ChatData }>(`/api/projects/${projectId}/assets/${assetId}/chat`, ranges ? { ranges } : {});
         requested.current.add(assetId);
@@ -86,5 +108,5 @@ export function useChat(projectId: number, chats: readonly ChatLayer[]): ChatSto
     [projectId],
   );
 
-  return { data, images, version, busy, ensure };
+  return { data, images, version, busy, ensure, cancel };
 }

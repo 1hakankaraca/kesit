@@ -433,3 +433,34 @@ test('Kick kanal bilgisi: 429 yeniden denenir, kalıcı hata anlaşılır mesaj 
   await assert.rejects(fetchKickChannel('hype', { get: async () => { once++; return Promise.reject(err(403)); }, pauseMs: 1 }), /alınamadı/);
   assert.equal(once, 1, '403 yeniden denenmez');
 });
+
+test('Sohbet çekimi: iptalde bütün işçiler durur, iptalden sonra ilerleme bildirilmez', async () => {
+  const from = Date.parse('2026-11-09T18:00:00Z');
+  const to = from + 10 * 60_000;
+  const signal = { aborted: false };
+  let pages = 0;
+  let afterAbort = 0;
+  const fetchPage = async (_channel: number, cursor: string): Promise<MessagePage> => {
+    pages++;
+    if (pages === 6) signal.aborted = true;
+    await new Promise((r) => setTimeout(r, 5));
+    // Her sayfa 5 sn geriye gider: dilim (60 sn) tek sayfada bitmez.
+    const at = Number(cursor) / 1000 - 5000;
+    return { messages: [{ id: `m${pages}`, created_at: new Date(at).toISOString(), content: 'x', sender: { username: 'a' } } as RawKickMessage], cursor: String((at - 1) * 1000) };
+  };
+  await assert.rejects(
+    fetchMessageRange(1, from, to, {
+      fetchPage,
+      pauseMs: 0,
+      signal,
+      onProgress: () => {
+        if (signal.aborted) afterAbort++;
+      },
+    }),
+    /İptal/,
+  );
+  const stoppedAt = pages;
+  await new Promise((r) => setTimeout(r, 60));
+  assert.ok(pages <= stoppedAt + 5, `iptalden sonra sayfa istenmeye devam etti (${stoppedAt} → ${pages})`);
+  assert.ok(afterAbort <= 5, `iptalden sonra ${afterAbort} ilerleme bildirildi`);
+});
