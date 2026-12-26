@@ -51,7 +51,59 @@ function kickbotDateRange(time, now = new Date()) {
     return { startDate: formatLocalDate(start), endDate: formatLocalDate(end) };
 }
 
+/**
+ * Kick JSON GET. Kick art arda isteklerde ara ara 429 veriyor; geçici hatalar
+ * (429/5xx/ağ) kısa beklemelerle yeniden denenir.
+ */
+async function kickGet(url, params) {
+    for (let deneme = 0; ; deneme++) {
+        try {
+            const res = await axios.get(url, { params, headers: BROWSER_HEADERS, timeout: 15000 });
+            return res.data;
+        } catch (err) {
+            const kod = err.response?.status;
+            const gecici = !kod || kod === 429 || kod >= 500;
+            if (gecici && deneme < 4) {
+                await new Promise(r => setTimeout(r, KickClipFetcher.retryMs * (deneme + 1)));
+                continue;
+            }
+            if (kod === 429) throw new Error('Kick şu an çok fazla isteği geri çeviriyor — birkaç saniye sonra yeniden dene');
+            throw err;
+        }
+    }
+}
+
+/** Yeni API'nin klip nesnesi → uygulamanın klip biçimi */
+function toClip(c) {
+    return {
+        id: c.id,
+        title: c.title || '',
+        viewCount: c.views_count || 0,
+        duration: c.duration || 0,
+        videoUrl: c.playback_url,
+        thumbnailUrl: c.thumbnail_url || '',
+        createdAt: c.created_at || null,
+    };
+}
+
 class KickClipFetcher {
+    /** Yeni API kanalı sayısal kimlikle ister; kimlik değişmediği için önbellekte tutulur. */
+    async _channelId(slug) {
+        const kayitli = KickClipFetcher._kanalKimlikleri.get(slug);
+        if (kayitli) return kayitli;
+        let data;
+        try {
+            data = await kickGet(`https://kick.com/api/v2/channels/${slug}`);
+        } catch (err) {
+            if (err.response?.status === 404) throw new Error(`"${slug}" kanalı Kick'te bulunamadı`);
+            throw err;
+        }
+        const id = Number(data?.id);
+        if (!Number.isInteger(id) || id <= 0) throw new Error('Kick kanal bilgisi alınamadı');
+        KickClipFetcher._kanalKimlikleri.set(slug, id);
+        return id;
+    }
+
     /**
      * Kanal kliplerinden bir sayfa getir (gezinme/sayfalama için)
      * @param {string} channelSlug
@@ -65,22 +117,20 @@ class KickClipFetcher {
         }
         const safeSort = ['view', 'date'].includes(sort) ? sort : 'view';
         const safeTime = ['all', 'month', 'week', 'day'].includes(time) ? time : 'all';
-        const safeCursor = encodeURIComponent(String(cursor));
 
-        const url = `https://kick.com/api/v2/channels/${slug}/clips?cursor=${safeCursor}&sort=${safeSort}&time=${safeTime}`;
-        const res = await axios.get(url, { headers: BROWSER_HEADERS, timeout: 15000 });
-
-        const clips = (res.data?.clips || []).map(c => ({
-            id: c.id,
-            title: c.title || '',
-            viewCount: c.view_count || c.views || 0,
-            duration: c.duration || 0,
-            videoUrl: c.video_url || c.clip_url,
-            thumbnailUrl: c.thumbnail_url || '',
-            createdAt: c.created_at || null,
-        }));
-
-        return { clips, nextCursor: res.data?.nextCursor || null };
+        // Kick (2026-12) kick.com/api/v2/.../clips yanıtında ilk sayfayı boş
+        // göndermeye başladı; sitenin kendisi artık bu adresi kullanıyor.
+        const channelId = await this._channelId(slug);
+        const ilkSayfa = !cursor || String(cursor) === '0';
+        const res = await kickGet(`https://web.kick.com/api/v1/channels/${channelId}/clips`, {
+            sort: safeSort === 'date' ? 'date' : 'views',
+            time: safeTime,
+            ...(ilkSayfa ? {} : { cursor: String(cursor) }),
+        });
+        const liste = res?.data?.clips;
+        // Biçim yine değişirse sessizce "klip yok" denmesin.
+        if (!Array.isArray(liste)) throw new Error('Kick klip listesi beklenmeyen biçimde geldi');
+        return { clips: liste.map(toClip), nextCursor: res.data.cursor || null };
     }
 
     /**
@@ -203,20 +253,15 @@ class KickClipFetcher {
         if (!/^clip_[A-Za-z0-9]+$/.test(clipId)) {
             throw new Error('Geçersiz klip ID');
         }
-        const res = await axios.get(`https://kick.com/api/v2/clips/${clipId}`, {
-            headers: BROWSER_HEADERS,
-            timeout: 15000,
-        });
-        const c = res.data?.clip || res.data;
-        if (!c) throw new Error('Klip bulunamadı');
-        return {
-            id: c.id,
-            title: c.title || '',
-            viewCount: c.view_count || 0,
-            duration: c.duration || 0,
-            videoUrl: c.video_url || c.clip_url,
-            thumbnailUrl: c.thumbnail_url || '',
-        };
+        let c;
+        try {
+            c = (await kickGet(`https://web.kick.com/api/v1/clips/${clipId}`))?.data;
+        } catch (err) {
+            if ([400, 404].includes(err.response?.status)) throw new Error('Klip bulunamadı — silinmiş olabilir');
+            throw err;
+        }
+        if (!c?.id || !c.playback_url) throw new Error('Klip bulunamadı');
+        return toClip(c);
     }
 
     /**
@@ -364,6 +409,9 @@ class KickClipFetcher {
         });
     }
 }
+
+KickClipFetcher._kanalKimlikleri = new Map();
+KickClipFetcher.retryMs = 1200;
 
 module.exports = KickClipFetcher;
 module.exports.BROWSER_HEADERS = BROWSER_HEADERS;
