@@ -34,7 +34,7 @@ export function Nobet() {
 
   return (
     <>
-      <WorkspaceHead title="Bot takibi" tape="otomatik" lead="Sen yokken bot kanalı izler: yayın açılınca klip yakalamaya başlar, yayın bitince yayını indirir ve her şeyi toparlar." guide="nobet" />
+      <WorkspaceHead title="Bot takibi" lead="Sen yokken bot kanalı izler: yayın açılınca klip yakalamaya başlar, yayın bitince yayını indirir ve her şeyi toparlar." guide="nobet" />
       <ol className="flow">
         {STEPS.map((s, i) => (
           <li key={s.title} className="flow-step">

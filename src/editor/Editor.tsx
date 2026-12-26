@@ -49,7 +49,7 @@ import {
   type TextPreset,
 } from './model.ts';
 import { renderTextToBlob, textRenderKey } from './textRender.ts';
-import { useChat } from './useChat.ts';
+import { useChat, type ChatFetch } from './useChat.ts';
 import { useProject } from './useProject.ts';
 
 const NO_CHATS: ChatLayer[] = [];
@@ -111,7 +111,6 @@ function ProjectList() {
       <WorkspaceHead
         guide="editor"
         title="Editör"
-        tape="stüdyo"
         lead="Boş bir projeyle başla ya da kaldığın yerden devam et. Galeri'deki her videoyu da 'Editörde aç' ile buraya getirebilirsin."
         actions={
           <>
@@ -487,19 +486,12 @@ function Workspace({ id }: { id: number }) {
     const target = (selected?.kind === 'video' ? selected : null) ?? mainClipAt(cur, timeRef.current);
     const asset = target && cur.assets.find((a) => a.id === target.assetId);
     if (!target || !asset) return toast('Önce zaman çizelgesine yayından bir video ekle', 'error');
+    if (!['vod', 'recording', 'harvest'].includes(asset.origin.type))
+      return toast('Sohbet yalnız Kick yayınından gelen videolara eklenebilir: indirilen yayın, yayın kaydı ya da Kick klibi. Oynatma çizgisini o videonun üstüne getir ya da videoyu seç.', 'error');
     const range = { start: target.start, end: clipEnd(target) };
-    let layer = chatForAsset(cur, asset.id);
-    if (!layer) {
-      toast('Sohbet Kick\'ten çekiliyor…', 'info');
-      try {
-        const data = await chat.ensure(asset.id, neededChatRanges(cur, asset.id));
-        toast(data.messages.length ? `${data.messages.length.toLocaleString('tr-TR')} mesaj çekildi` : 'Bu bölümde mesaj bulunamadı', data.messages.length ? 'ok' : 'info');
-      } catch (err) {
-        return toastError(err);
-      }
-      layer = defaultChatLayer(newId('h'), asset.id, cur.format);
-    }
-    const theLayer = layer;
+    // Parça hemen konur; sohbet arkada çekilir, ilerlemesi üst çubukta görünür.
+    const existing = chatForAsset(cur, asset.id);
+    const theLayer = existing ?? defaultChatLayer(newId('h'), asset.id, cur.format);
     pr.update((p) => {
       const withLayer = p.chats.some((c) => c.id === theLayer.id) ? p : addChatLayer(p, theLayer);
       const r = addChatClip(withLayer, theLayer.id, range);
@@ -507,8 +499,29 @@ function Workspace({ id }: { id: number }) {
       setSelectedId(r.clip.id);
       return r.project;
     });
-    toast(`Sohbet parçası ${duration(range.start)} – ${duration(range.end)} aralığına eklendi — kısaltıp taşıyabilirsin`, 'ok');
+    if (existing && chat.data[asset.id]) {
+      toast(`Sohbet parçası ${duration(range.start)} – ${duration(range.end)} aralığına eklendi — kısaltıp taşıyabilirsin`, 'ok');
+      return;
+    }
+    toast('Sohbet parçası eklendi — sohbet Kick\'ten çekiliyor, ilerlemesi üst çubukta', 'info');
+    try {
+      const data = await chat.ensure(asset.id, neededChatRanges(pr.current() ?? cur, asset.id));
+      toast(data.messages.length ? `Sohbet hazır — ${data.messages.length.toLocaleString('tr-TR')} mesaj` : 'Bu bölümde mesaj bulunamadı', data.messages.length ? 'ok' : 'info');
+    } catch (err) {
+      // Bu video için hiç çekilemeyecekse (ör. yayın saati bilinmiyor) yeni eklenen sohbet geri alınır.
+      if (!existing && (err as { status?: number }).status === 400) pr.update((p) => removeChatEntirely(p, theLayer.id));
+      chatFailed(err);
+    }
   };
+
+  /** Çekim hatası: iptal sessizce bildirilir, gerisi hata olarak. */
+  const chatFailed = (err: unknown) => {
+    if ((err as { status?: number }).status === 499) toast('Sohbet çekimi durduruldu — sağ panelden "Sohbeti güncelle" ile yeniden başlatabilirsin', 'info');
+    else toastError(err);
+  };
+
+  /** Üst çubukta gösterilen çekim (birden fazlaysa ilki). */
+  const chatFetchEntry = Object.entries(chat.busy)[0] ?? null;
 
   /** Projede kullanılan bölümlerin sohbetini yeniden ister (eksik kalan kısımlar çekilir). */
   const refreshChat = async (layer: ChatLayer) => {
@@ -518,7 +531,7 @@ function Workspace({ id }: { id: number }) {
       const data = await chat.ensure(layer.assetId, neededChatRanges(cur, layer.assetId));
       toast(`Sohbet güncel — ${data.messages.length.toLocaleString('tr-TR')} mesaj`, 'ok');
     } catch (err) {
-      toastError(err);
+      chatFailed(err);
     }
   };
 
@@ -710,7 +723,7 @@ function Workspace({ id }: { id: number }) {
     <div className="ed">
       <header className="ed-top">
         <button type="button" className="btn btn-quiet btn-small" onClick={() => navigate(sectionPath('editor'))}>
-          ← Projeler
+          <Icon name="chevron" size={14} className="icon-back" /> Projeler
         </button>
         <input className="ed-title" value={project.title} maxLength={120} onChange={(e) => onProject({ title: e.target.value })} aria-label="Proje adı" />
         <span className="ed-save muted">{pr.saving ? 'Kaydediliyor…' : pr.dirty ? 'Değişti' : 'Kaydedildi'}</span>
@@ -719,6 +732,7 @@ function Workspace({ id }: { id: number }) {
             <Icon name="help" size={14} /> Kısayollar
           </button>
           <span className="ed-format muted">{project.format === 'vertical' ? '9:16 · 1080×1920' : '16:9 · 1920×1080'}</span>
+          {chatFetchEntry && <ChatFetchBar fetch={chatFetchEntry[1]} onCancel={() => void chat.cancel(chatFetchEntry[0]).catch(toastError)} />}
           {rendering ? (
             <div className="ed-render">
               <Progress value={pr.render!.percent} label="Dışa aktarılıyor" />
@@ -881,6 +895,26 @@ function Workspace({ id }: { id: number }) {
           ))}
         </ul>
       </Modal>
+    </div>
+  );
+}
+
+/** Üst çubuk: Kick'ten sohbet çekiminin yüzdesi, toplanan mesaj ve tahmini kalan süre. */
+function ChatFetchBar({ fetch, onCancel }: { fetch: ChatFetch; onCancel: () => void }) {
+  const elapsed = (Date.now() - fetch.startedAt) / 1000;
+  const gained = fetch.percent - fetch.startPercent;
+  // İlk saniyelerdeki hızlı başlangıç tahmini şaşırtmasın.
+  const left = gained >= 3 && elapsed > 15 ? (elapsed * (100 - fetch.percent)) / gained : null;
+  const eta = left === null ? 'süre hesaplanıyor' : left < 60 ? '1 dk içinde biter' : `~${Math.ceil(left / 60)} dk kaldı`;
+  return (
+    <div className="ed-render ed-chatfetch" role="status" title="Videonun yayındaki Kick sohbeti çekiliyor. Kick çok hızlı isteği geri çevirdiği için uzun yayınlarda birkaç dakika sürebilir.">
+      <Progress value={fetch.percent} label="Sohbet çekiliyor" />
+      <span>
+        Sohbet %{fetch.percent} · {fetch.count.toLocaleString('tr-TR')} mesaj · {eta}
+      </span>
+      <button type="button" className="btn btn-quiet btn-small" onClick={onCancel}>
+        İptal
+      </button>
     </div>
   );
 }

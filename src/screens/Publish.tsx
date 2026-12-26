@@ -31,7 +31,7 @@ export function Publish() {
 
   return (
     <>
-      <WorkspaceHead guide="paylasim" title="Paylaşım" tape="zernio" lead="Zernio hesabını bağla; TikTok, YouTube, Instagram ve diğer hesaplarına Kesit'ten paylaş ya da planla." />
+      <WorkspaceHead guide="paylasim" title="Paylaşım" lead="Zernio hesabını bağla; TikTok, YouTube, Instagram ve diğer hesaplarına Kesit'ten paylaş ya da planla." />
       <div className="ws-grid">
         <div className="ws-stack">
           {zernio.data && !zernio.data.connected && <ZernioHowTo />}
@@ -98,7 +98,6 @@ function ZernioHowTo() {
   return (
     <section className="panel howto" aria-labelledby="howto-title">
       <span className="panel-tape" aria-hidden="true" />
-      <p className="eyebrow">Kurulum</p>
       <h2 id="howto-title" className="howto-title">
         Zernio ile paylaşım nasıl kurulur
       </h2>

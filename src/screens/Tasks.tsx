@@ -18,11 +18,11 @@ const KIND: Record<Task['kind'], { icon: IconName; label: string }> = {
   'klip-indir': { icon: 'download', label: 'Kick klibi indirme' },
   video: { icon: 'vertical', label: 'Video hazırlama' },
   kayit: { icon: 'record', label: 'Canlı kayıt' },
-  'hazir-video': { icon: 'sparkle', label: 'Paylaşıma hazır video' },
+  'hazir-video': { icon: 'wand', label: 'Paylaşıma hazır video' },
   model: { icon: 'download', label: 'Altyazı modeli indirme' },
   proje: { icon: 'scissors', label: 'Editör dışa aktarma' },
   kesit: { icon: 'bolt', label: 'Yayından kesit alma' },
-  an: { icon: 'sparkle', label: 'An avcısı' },
+  an: { icon: 'target', label: 'An avcısı' },
 };
 
 /** Görev yöneticisi: bilgisayarın durumu, Kesit'in süreçleri ve süren işler. */
@@ -47,7 +47,7 @@ export function Tasks() {
 
   return (
     <>
-      <WorkspaceHead guide="gorevler" title="Görevler" tape="sistem" lead="Bilgisayarın işlemci, bellek ve disk durumu; Kesit'in çalıştırdığı işlemler ve süren işler." />
+      <WorkspaceHead guide="gorevler" title="Görevler" lead="Bilgisayarın işlemci, bellek ve disk durumu; Kesit'in çalıştırdığı işlemler ve süren işler." />
 
       <SystemPanel />
 

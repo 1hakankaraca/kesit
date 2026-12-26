@@ -90,7 +90,7 @@ function VodList() {
 
   return (
     <>
-      <WorkspaceHead guide="yayinlar" title="Geçmiş yayınlar" tape="Kick" lead="Kick'in sakladığı yayınları bilgisayarına indir; sonra hızlıca kes ya da editörde aç." actions={<ChannelScopeToggle />} />
+      <WorkspaceHead guide="yayinlar" title="Geçmiş yayınlar" lead="Kick'in sakladığı yayınları bilgisayarına indir; sonra hızlıca kes ya da editörde aç." actions={<ChannelScopeToggle />} />
 
       {downloading.length > 0 && (
         <button type="button" className="notice-box notice-link live-note" onClick={() => navigate(sectionPath('gorevler'))}>
@@ -118,7 +118,7 @@ function VodList() {
                       { label: 'Kes', icon: 'scissors', onSelect: () => navigate(sectionPath('yayinlar', j.id)) },
                       {
                         label: 'Anları tara',
-                        icon: 'sparkle',
+                        icon: 'wand',
                         onSelect: () => {
                           navigate(sectionPath('yayinlar', j.id));
                           void api.post(`/api/vod-jobs/${j.id}/moments`, { max: 12 }).then(() => toast('An taraması başladı', 'ok'), toastError);
@@ -446,7 +446,7 @@ function VodEditor({ id }: { id: number }) {
       <div className="crumb">
         <BackLink />
       </div>
-      <WorkspaceHead guide="yayinlar" title={job.title || 'Yayın'} tape="kes" lead={`${job.channel_slug} · ${duration(job.duration_sec)} · ${dateTime(job.created_at)} tarihinde indirildi`} />
+      <WorkspaceHead guide="yayinlar" title={job.title || 'Yayın'} lead={`${job.channel_slug} · ${duration(job.duration_sec)} · ${dateTime(job.created_at)} tarihinde indirildi`} />
 
       <div className="ws-grid">
         <div className="ws-stack">
@@ -532,7 +532,7 @@ function VodEditor({ id }: { id: number }) {
               <div className="inline-form pad-top">
                 <input type="number" min={1} max={40} className="input input-narrow" value={momentMax} onChange={(e) => setMomentMax(Math.max(1, Math.min(40, Number(e.target.value) || 1)))} aria-label="En fazla an" />
                 <button type="button" className="btn btn-accent" onClick={scanMoments}>
-                  <Icon name="sparkle" size={16} /> {highlights.length ? 'Yeniden tara' : 'Anları tara'}
+                  <Icon name="wand" size={16} /> {highlights.length ? 'Yeniden tara' : 'Anları tara'}
                 </button>
               </div>
             )}
@@ -580,7 +580,7 @@ function VodEditor({ id }: { id: number }) {
             <div className="inline-form pad-top">
               <input type="number" min={1} max={30} className="input input-narrow" value={autoCount} onChange={(e) => setAutoCount(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} aria-label="Klip sayısı" />
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={auto}>
-                <Icon name="sparkle" size={16} /> Klipleri üret
+                <Icon name="wand" size={16} /> Klipleri üret
               </button>
             </div>
           </section>

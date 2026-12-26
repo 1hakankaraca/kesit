@@ -213,10 +213,10 @@
   width: 36px;
   height: 36px;
   margin-bottom: 8px;
-  border-radius: 11px;
+  border-radius: var(--r-m);
   background: var(--tape);
-  color: #fff;
-  box-shadow: 0 10px 22px -12px var(--g1);
+  color: var(--tape-ink);
+  box-shadow: none;
 }
 
 .home-section {
@@ -428,7 +428,7 @@
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--sunken);
   color: var(--ink-3);
   overflow: hidden;
@@ -468,7 +468,7 @@
   display: grid;
   gap: 2px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--sunken);
 }
 
@@ -518,7 +518,7 @@
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--sunken);
 }
 
@@ -575,7 +575,7 @@
   gap: 4px;
   align-content: start;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--sunken);
 }
 
@@ -652,7 +652,7 @@
   min-height: 118px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: var(--sunken);
   color: var(--ink-3);
   overflow: hidden;

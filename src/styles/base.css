@@ -148,7 +148,7 @@ img {
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 
 .wordmark-text b {
@@ -162,7 +162,7 @@ img {
 .logo-mark {
   flex: none;
   border-radius: 28%;
-  box-shadow: 0 6px 16px -6px var(--g1);
+  box-shadow: none;
   transition: transform 0.35s var(--ease-spring);
 }
 
@@ -203,7 +203,7 @@ img {
   height: 44px;
   padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--r-m);
   background: transparent;
   font-weight: 600;
   font-size: 15px;
@@ -235,7 +235,7 @@ img {
 .btn-small {
   height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   font-size: 14px;
 }
 
@@ -250,8 +250,8 @@ img {
 
 .btn-accent {
   background: var(--tape);
-  color: #fff;
-  box-shadow: 0 10px 24px -12px var(--g1);
+  color: var(--tape-ink);
+  box-shadow: none;
 }
 
 .btn-accent:hover:not(:disabled) {
@@ -300,7 +300,7 @@ img {
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
-  border-radius: 6px;
+  border-radius: var(--r-s);
 }
 
 .link:hover {
@@ -385,7 +385,7 @@ img {
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--r-s);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
@@ -431,7 +431,7 @@ img {
   height: 44px;
   padding: 0 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: none;
   font-weight: 600;
   font-size: 15px;
@@ -454,7 +454,7 @@ img {
 .segmented-thumb {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--surface);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--line);
 }
@@ -530,7 +530,7 @@ img {
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 
 .logotype-plain {
@@ -543,11 +543,11 @@ img {
   padding: 0.2em 0.22em 0.06em;
   border-radius: 0.2em;
   background: var(--tape);
-  color: #fff;
+  color: var(--tape-ink);
   font-weight: 900;
   letter-spacing: 0.01em;
   transform: rotate(-4deg);
-  box-shadow: 0 0.2em 0.5em -0.22em var(--g1);
+  box-shadow: none;
   transition: transform 0.4s var(--ease-spring);
 }
 
@@ -587,7 +587,7 @@ img {
   border: 0;
   background: none;
   text-align: left;
-  border-radius: 10px;
+  border-radius: var(--r-m);
 }
 
 .switch-track {
@@ -595,7 +595,7 @@ img {
   position: relative;
   width: 44px;
   height: 26px;
-  border-radius: 13px;
+  border-radius: var(--r-l);
   background: var(--line-strong);
   transition: background-color 0.2s;
 }

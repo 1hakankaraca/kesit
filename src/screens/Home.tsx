@@ -3,22 +3,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon, type IconName } from '../components/Icon.tsx';
 import { Pill, Spinner } from '../components/basics.tsx';
 import { api } from '../lib/api.ts';
-import { bytes, dayKey, duration, relative } from '../lib/format.ts';
+import { bytes, dayKey, relative } from '../lib/format.ts';
 import { jobsStore } from '../lib/jobs.ts';
 import { liveStore } from '../lib/live.ts';
 import { navigate, sectionPath, type Section } from '../lib/router.ts';
-import { useSession } from '../lib/session.ts';
 import { isActiveTask, refreshTasks, tasksStore, type LiveDownload, type Task } from '../lib/tasks.ts';
 import { toast, toastError } from '../lib/toast.ts';
 import { useInterval } from '../lib/useResource.ts';
 import { etaLabel, speedLabel, stepLabel } from '../lib/words.ts';
-import { isHorizontal, jobTitle } from './Gallery.tsx';
 
-const QUICK: { section: Section; icon: IconName; title: string; text: string; img: string }[] = [
-  { section: 'canli', icon: 'live', title: 'Canlı yayın', text: 'Kaydet, klip yakala, !clip at', img: '/img/canli.jpg' },
-  { section: 'klipler', icon: 'vertical', title: 'Kick klipleri', text: 'Klipleri seç, dikey videoya çevir', img: '/img/dikey.jpg' },
-  { section: 'editor', icon: 'scissors', title: 'Editörü aç', text: 'Kes, birleştir, yazı ve müzik ekle', img: '/img/editor.jpg' },
-  { section: 'yayinlar', icon: 'film', title: 'Geçmiş yayınlar', text: 'İndir, kes, anları tara', img: '/img/indir.jpg' },
+const QUICK: { section: Section; icon: IconName; title: string; text: string }[] = [
+  { section: 'canli', icon: 'live', title: 'Canlı yayın', text: 'Kaydet ya da anlık kesit al' },
+  { section: 'klipler', icon: 'clip', title: 'Kick klipleri', text: 'Seç, dikey videoya çevir' },
+  { section: 'yayinlar', icon: 'film', title: 'Geçmiş yayınlar', text: 'İndir ve kes' },
+  { section: 'anlar', icon: 'target', title: 'An avcısı', text: 'Komik sahneleri bul ve indir' },
 ];
 
 /** Video hazırlama hattının adımları — kartta hangi adımda olduğu gösterilir. */
@@ -42,6 +40,31 @@ const KIND_LABEL: Record<Task['kind'], string> = {
   an: 'An avcısı çalışıyor',
 };
 
+/** Biten işin türü: kapağın üstündeki kısa etiket. */
+const KIND_DONE: Record<Task['kind'], string> = {
+  yayin: 'Yayın',
+  'klip-indir': 'Klip',
+  video: 'Video',
+  kayit: 'Canlı kayıt',
+  'hazir-video': 'Paylaşım videosu',
+  model: 'Model',
+  proje: 'Proje',
+  kesit: 'Kesit',
+  an: 'An avcısı',
+};
+
+const KIND_ICON: Record<Task['kind'], IconName> = {
+  yayin: 'film',
+  'klip-indir': 'clip',
+  video: 'vertical',
+  kayit: 'record',
+  'hazir-video': 'share',
+  model: 'text',
+  proje: 'scissors',
+  kesit: 'bolt',
+  an: 'target',
+};
+
 /** Kartta "ne oluyor" cümlesi: türüne göre kısa, anlaşılır açıklama. */
 const KIND_HINT: Record<Task['kind'], string> = {
   yayin: 'Yayın bilgisayara iniyor; bitince Geçmiş yayınlar\'dan kesebilirsin.',
@@ -55,14 +78,8 @@ const KIND_HINT: Record<Task['kind'], string> = {
   an: 'Yayın, sohbet ve konuşmadan en komik sahneler bulunuyor; bulunanlar kaynak kalitede inip klasörlenir.',
 };
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 6 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
-}
-
-/** Anasayfa: fotoğraflı giriş, hızlı başlangıç, canlı ilerleme ve son bitenler. */
+/** Anasayfa: hızlı başlangıç, süren işler ve son bitenler (video, indirilen yayın, sahne). */
 export function Home() {
-  const { user } = useSession();
   const { tasks, live: liveDownloads } = tasksStore.use();
   const { jobs, progress } = jobsStore.use();
   const live = liveStore.use();
@@ -77,27 +94,19 @@ export function Home() {
   const today = dayKey(new Date());
   const ready = jobs.filter((j) => j.status === 'ready');
   const todayCount = ready.filter((j) => dayKey(j.created_at) === today).length;
-  const recent = [...ready].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8);
-  const totalBytes = ready.reduce((s, j) => s + (j.file_size_bytes || 0), 0);
-  const isLive = !!(live?.recorder.recording || live?.watcher.watching || live?.autopilot.live);
+  const recent = tasks
+    // Bir taramanın onlarca sahnesi tek tek değil, taramanın kendisi olarak görünür.
+    .filter((t) => t.group === 'bitti' && t.link && t.kind !== 'model' && !t.huntId)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 12);
+  const summary = [todayCount ? `Bugün ${todayCount} video hazırlandı` : null, ready.length ? `${ready.length} hazır video` : null, active.length ? `${active.length} iş sürüyor` : null].filter(Boolean).join(' · ');
 
   return (
     <div className="home">
       <header className="dash-head">
         <div>
-          <p className="dash-eyebrow">
-            {greeting()}
-            {isLive && (
-              <span className="dash-live">
-                <i /> şu an iş var
-              </span>
-            )}
-          </p>
-          <h1 className="dash-title">{user?.username ?? 'Kesit'}</h1>
-          <p className="dash-lead">
-            {todayCount ? `Bugün ${todayCount} video hazırlandı` : 'Bugün henüz video hazırlanmadı'}
-            {active.length ? ` · ${active.length} iş sürüyor` : ''}
-          </p>
+          <h1 className="ws-title">Anasayfa</h1>
+          {summary && <p className="dash-lead">{summary}</p>}
         </div>
         <div className="dash-actions">
           <button type="button" className="btn btn-secondary" onClick={() => void newProject()}>
@@ -129,65 +138,26 @@ export function Home() {
         </div>
       )}
 
-      <dl className="dash-stats" aria-label="Özet">
-        <div>
-          <dt>Bugün hazırlanan</dt>
-          <dd>{todayCount}</dd>
-        </div>
-        <div>
-          <dt>Hazır video</dt>
-          <dd>{ready.length}</dd>
-        </div>
-        <div>
-          <dt>Süren iş</dt>
-          <dd>{active.length}</dd>
-        </div>
-        <div>
-          <dt>Videoların yeri</dt>
-          <dd>{bytes(totalBytes)}</dd>
-        </div>
-      </dl>
-
       <div className="dash-quick">
-        {QUICK.map((q, i) => (
-          <motion.button
-            key={q.section}
-            type="button"
-            className="dash-tile"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 + i * 0.04 }}
-            onClick={() => (q.section === 'editor' ? void newProject() : navigate(sectionPath(q.section)))}
-          >
-            <img className="dash-tile-img" src={q.img} alt="" loading="lazy" />
-            <span className="dash-tile-body">
-              <b>
-                <Icon name={q.icon} size={15} /> {q.title}
-              </b>
-              <span>{q.text}</span>
-            </span>
-          </motion.button>
+        {QUICK.map((q) => (
+          <button key={q.section} type="button" className="dash-tile" onClick={() => navigate(sectionPath(q.section))}>
+            <Icon name={q.icon} size={24} />
+            <b>{q.title}</b>
+            <span>{q.text}</span>
+          </button>
         ))}
       </div>
 
-      <section className="home-section" aria-labelledby="now-title">
-        <div className="home-section-head">
-          <h2 id="now-title" className="section-title">
-            Şu an hazırlananlar {active.length > 0 && <span className="eyebrow-count">{active.length}</span>}
-          </h2>
-          <button type="button" className="link" onClick={() => navigate(sectionPath('gorevler'))}>
-            Görevler →
-          </button>
-        </div>
-        {active.length === 0 ? (
-          <div className="home-idle">
-            <span className="home-idle-orb" aria-hidden="true" />
-            <div>
-              <b>Her şey sakin</b>
-              <p>Şu an hazırlanan bir video yok. Bir klip üret ya da yayın indir; ilerlemesi burada canlı görünür.</p>
-            </div>
+      {active.length > 0 && (
+        <section className="home-section" aria-labelledby="now-title">
+          <div className="home-section-head">
+            <h2 id="now-title" className="section-title">
+              Şu an hazırlananlar <span className="eyebrow-count">{active.length}</span>
+            </h2>
+            <button type="button" className="link" onClick={() => navigate(sectionPath('gorevler'))}>
+              Görevler
+            </button>
           </div>
-        ) : (
           <ul className="now-grid">
             <AnimatePresence>
               {active.map((t) => (
@@ -197,30 +167,31 @@ export function Home() {
               ))}
             </AnimatePresence>
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="home-section" aria-labelledby="recent-title">
         <div className="home-section-head">
           <h2 id="recent-title" className="section-title">
             Son bitenler
           </h2>
-          <button type="button" className="link" onClick={() => navigate(sectionPath('galeri'))}>
-            Galeri →
+          <button type="button" className="link" onClick={() => navigate(sectionPath('gorevler'))}>
+            Tümünü gör
           </button>
         </div>
         {recent.length === 0 ? (
-          <p className="muted">Henüz hazır video yok.</p>
+          <p className="muted">İndirdiğin yayınlar, bulunan sahneler ve hazır videolar burada sıralanır.</p>
         ) : (
           <ul className="recent-row">
-            {recent.map((j) => (
-              <li key={j.id}>
-                <button type="button" className={isHorizontal(j) ? 'recent-card recent-card-h' : 'recent-card'} onClick={() => navigate(sectionPath('galeri', j.id))}>
-                  <span className="recent-thumb">{j.thumbnail_url ? <img src={j.thumbnail_url} alt="" loading="lazy" /> : <Icon name="film" />}</span>
-                  <span className="recent-title">{jobTitle(j)}</span>
-                  <span className="recent-meta">
-                    {duration(j.duration)} · {relative(j.created_at)}
+            {recent.map((t) => (
+              <li key={t.key}>
+                <button type="button" className="recent-card" onClick={() => t.link && navigate(sectionPath(t.link.section as Section, t.link.sub))}>
+                  <span className="recent-thumb">
+                    {t.thumbUrl ? <img src={t.thumbUrl} alt="" loading="lazy" /> : <Icon name={KIND_ICON[t.kind]} size={28} />}
+                    <span className="clip-badge recent-badge">{KIND_DONE[t.kind]}</span>
                   </span>
+                  <span className="recent-title">{t.title.replace(/^An avcısı · /, '')}</span>
+                  <span className="recent-meta">{[t.channel, relative(t.at)].filter(Boolean).join(' · ')}</span>
                 </button>
               </li>
             ))}
@@ -263,7 +234,7 @@ function NowCard({ task: t, live, jobProgress }: { task: Task; live?: LiveDownlo
   return (
     <div className="now-card">
       <button type="button" className="now-visual" onClick={go} aria-label={t.link?.label ?? t.title}>
-        {t.thumbUrl ? <img src={t.thumbUrl} alt="" loading="lazy" /> : <span className="now-visual-empty"><Icon name={t.kind === 'yayin' ? 'film' : t.kind === 'kayit' ? 'record' : t.kind === 'proje' ? 'scissors' : t.kind === 'kesit' ? 'bolt' : t.kind === 'an' ? 'sparkle' : 'vertical'} size={22} /></span>}
+        {t.thumbUrl ? <img src={t.thumbUrl} alt="" loading="lazy" /> : <span className="now-visual-empty"><Icon name={KIND_ICON[t.kind]} size={24} /></span>}
         <span className="now-visual-ring">
           <Ring value={pct} size={52} />
         </span>

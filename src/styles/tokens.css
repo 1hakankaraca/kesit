@@ -1,101 +1,112 @@
-/* Kesit kimliği: zaman çizelgesi şeridi, değişen bir gradyanla. --g1 ve --g2 o anki
-   çalışma alanına göre betikten atanır, tarayıcı aradaki geçişi kendisi yumuşatır. */
+/*
+ * Renk, yazı ve ölçü değerleri. Dil kick.com'un güncel arayüzünden ölçüldü:
+ * neredeyse siyah zemin, kenarlıksız düz gri yüzeyler, tek yeşil. Yeşil yalnız
+ * asıl düğme, seçili durum ve canlı yayın içindir; süs olarak kullanılmaz.
+ *
+ *   --tape / --tape-ink     dolu yeşil zemin ve üstündeki koyu yazı (iki temada aynı)
+ *   --green / --on-green  yazı, çizgi ve ilerleme çubuğu yeşili (açık temada koyulaşır)
+ *   --mark                  hata ve silme (kırmızı); vurgu rengi DEĞİL
+ */
 @property --g1 {
   syntax: '<color>';
   inherits: true;
-  initial-value: #f43f5e;
+  initial-value: #53fc18;
 }
 
 @property --g2 {
   syntax: '<color>';
   inherits: true;
-  initial-value: #f97316;
+  initial-value: #53fc18;
 }
 
 :root {
-  /* Kesit 0.3 — iki tema. Varsayılan: sistem (koyu ya da açık), Ayarlar'dan
-     ya da üst çubuktan elle seçilebilir (html[data-theme]). --g1/--g2 geriye
-     uyumluluk için vurgu rengine bağlı. */
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
-  --font-display: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --r-s: 8px;
-  --r-m: 12px;
-  --r-l: 14px;
+  /* 4: kapak, rozet, menü · 8: düğme, girdi · 12: menü öğesi, panel */
+  --r-s: 4px;
+  --r-m: 8px;
+  --r-l: 12px;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  --tape: #53fc18;
+  --tape-hover: #75fd46;
+  --tape-ink: #090b0f;
   --tape-edge: rgb(0 0 0 / 0.2);
+
   /* Görüntü üstündeki rozetler her iki temada koyu zemin üstünde durur. */
-  --overlay: rgb(11 12 14 / 0.78);
+  --overlay: rgb(9 11 15 / 0.72);
   --overlay-ink: #ffffff;
 }
 
 /* ── Koyu (varsayılan) ── */
 :root,
 :root[data-theme='dark'] {
-  --g1: #ff5a3c;
-  --g2: #ff5a3c;
+  --green: #53fc18;
+  --on-green: #090b0f;
+  --g1: var(--green);
+  --g2: var(--green);
 
-  --paper: #0b0c0e;
-  --surface: #121418;
-  --popover: #1a1c21;
-  --sunken: #17191e;
-  --raised: #1f2228;
-  --rail: #0f1013;
-  --ink: #e7e8ea;
-  --ink-2: #b4b8c0;
-  --ink-3: #848993;
-  --line: #1f2227;
-  --line-strong: #2c3037;
+  --paper: #090b0f;
+  --rail: #090b0f;
+  --surface: #14171b;
+  --sunken: #23272b;
+  --popover: #23272b;
+  --raised: #3a3d43;
+  --hover: #454950;
 
-  --tape: #ff5a3c;
-  --tape-ink: #0b0c0e;
-  --mark: #ff5a3c;
-  --on-mark: #0b0c0e;
+  --ink: #ffffff;
+  --ink-2: #d3d6da;
+  --ink-3: #a9adb5;
+  --line: #23272b;
+  --line-strong: #3a3d43;
 
-  --live: #ff4d6a;
-  --ok: #3dd68c;
-  --warn: #f5c542;
+  --mark: #ff6b6b;
+  --on-mark: #090b0f;
+  --live: #53fc18;
+  --ok: #53fc18;
+  --warn: #ffc043;
 
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.02), 0 12px 32px -18px rgb(0 0 0 / 0.8);
-  --shadow-pop: 0 18px 50px -18px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.3);
-  --backdrop: rgb(0 0 0 / 0.6);
+  --shadow: none;
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
+  --backdrop: rgb(0 0 0 / 0.7);
 
   color-scheme: dark;
 }
 
 /* ── Açık ── */
 :root[data-theme='light'] {
-  --g1: #d9381e;
-  --g2: #d9381e;
+  --green: #1a6e00;
+  --on-green: #ffffff;
+  --g1: var(--green);
+  --g2: var(--green);
 
-  --paper: #f6f6f4;
-  --surface: #ffffff;
+  --paper: #ffffff;
+  --rail: #ffffff;
+  --surface: #f4f5f6;
+  --sunken: #e8eaed;
   --popover: #ffffff;
-  --sunken: #f1f1ee;
-  --raised: #e8e8e4;
-  --rail: #fbfbfa;
-  --ink: #191919;
-  --ink-2: #4a4a46;
-  --ink-3: #6e6e69;
-  --line: #e6e6e1;
-  --line-strong: #d4d4ce;
+  --raised: #d6d9de;
+  --hover: #c9cdd3;
 
-  --tape: #d9381e;
-  --tape-ink: #ffffff;
-  --mark: #d9381e;
+  --ink: #090b0f;
+  --ink-2: #33373d;
+  --ink-3: #555a62;
+  --line: #e3e5e9;
+  --line-strong: #c5c9cf;
+
+  --mark: #c4242b;
   --on-mark: #ffffff;
+  --live: #1a6e00;
+  --ok: #1a6e00;
+  --warn: #8a5300;
 
-  --live: #e11d48;
-  --ok: #15803d;
-  --warn: #b45309;
-
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -16px rgb(0 0 0 / 0.18);
-  --shadow-pop: 0 18px 50px -20px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.06);
-  --backdrop: rgb(20 20 18 / 0.35);
+  --shadow: none;
+  --shadow-pop: 0 8px 24px rgb(9 11 15 / 0.18);
+  --backdrop: rgb(9 11 15 / 0.45);
 
   color-scheme: light;
 }
@@ -103,33 +114,34 @@
 /* Elle seçilmemişse sistem açık temadaysa açık */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
-    --g1: #d9381e;
-    --g2: #d9381e;
+    --green: #1a6e00;
+    --on-green: #ffffff;
+    --g1: var(--green);
+    --g2: var(--green);
 
-    --paper: #f6f6f4;
-    --surface: #ffffff;
+    --paper: #ffffff;
+    --rail: #ffffff;
+    --surface: #f4f5f6;
+    --sunken: #e8eaed;
     --popover: #ffffff;
-    --sunken: #f1f1ee;
-    --raised: #e8e8e4;
-    --rail: #fbfbfa;
-    --ink: #191919;
-    --ink-2: #4a4a46;
-    --ink-3: #6e6e69;
-    --line: #e6e6e1;
-    --line-strong: #d4d4ce;
+    --raised: #d6d9de;
+    --hover: #c9cdd3;
 
-    --tape: #d9381e;
-    --tape-ink: #ffffff;
-    --mark: #d9381e;
+    --ink: #090b0f;
+    --ink-2: #33373d;
+    --ink-3: #555a62;
+    --line: #e3e5e9;
+    --line-strong: #c5c9cf;
+
+    --mark: #c4242b;
     --on-mark: #ffffff;
+    --live: #1a6e00;
+    --ok: #1a6e00;
+    --warn: #8a5300;
 
-    --live: #e11d48;
-    --ok: #15803d;
-    --warn: #b45309;
-
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -16px rgb(0 0 0 / 0.18);
-    --shadow-pop: 0 18px 50px -20px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.06);
-    --backdrop: rgb(20 20 18 / 0.35);
+    --shadow: none;
+    --shadow-pop: 0 8px 24px rgb(9 11 15 / 0.18);
+    --backdrop: rgb(9 11 15 / 0.45);
 
     color-scheme: light;
   }

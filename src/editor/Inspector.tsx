@@ -280,7 +280,7 @@ function ClipPanel({ project, clip, studio, onChange, onBegin, onEnd, onSeek }: 
             ) : (
               <>
                 <button type="button" className="btn btn-secondary" disabled={!!busy} onClick={() => void transcribe()}>
-                  {busy === 'cc' ? <Spinner size={14} /> : <Icon name="sparkle" size={16} />} Konuşmayı yazıya dök
+                  {busy === 'cc' ? <Spinner size={14} /> : <Icon name="wand" size={16} />} Konuşmayı yazıya dök
                 </button>
                 <p className="field-help">Bu parçanın kullanılan bölümü yazıya dökülür; proje altyazısı açılır. Satırları sonra düzenleyebilirsin.</p>
               </>

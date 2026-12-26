@@ -63,7 +63,7 @@ export function Archive() {
 
   return (
     <>
-      <WorkspaceHead guide="arsiv" actions={<ChannelScopeToggle />} title="Arşiv" tape="defter" lead="Her gün ne üretildi, ne paylaşıldı, ne silindi. Dosyası silinmiş içeriklerin izi de burada durur." />
+      <WorkspaceHead guide="arsiv" actions={<ChannelScopeToggle />} title="Arşiv" lead="Her gün ne üretildi, ne paylaşıldı, ne silindi. Dosyası silinmiş içeriklerin izi de burada durur." />
 
       <section className="panel heat-panel">
         <Heatmap days={data.data?.days ?? []} selected={onlyDay} onSelect={setOnlyDay} />

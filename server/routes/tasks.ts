@@ -26,6 +26,8 @@ export interface Task {
   link: { section: string; sub: number | string | null; label: string } | null;
   /** Yayın indirme işinin kimliği (duraklat/sürdür/iptal için). */
   vodJobId?: number;
+  /** An avcısının indirdiği sahneyse taramanın numarası. */
+  huntId?: number | null;
   /** Kartta gösterilecek görsel (varsa). */
   thumbUrl?: string | null;
   /** Süren iş iptal edilebiliyorsa POST edilecek uç. */
@@ -67,6 +69,7 @@ export function taskRoutes({ store, workspaces, captions, exporter, harvester, p
         at: iso(j.created_at),
         link: j.status === 'downloaded' ? { section: 'yayinlar', sub: j.id, label: 'Kesmeye git' } : { section: 'yayinlar', sub: null, label: 'Yayın geçmişine git' },
         vodJobId: j.id,
+        huntId: j.hunt_id ?? null,
         thumbUrl: j.thumbnail_url ?? null,
         cancel: active ? `/api/vod-jobs/${j.id}/cancel` : null,
       });

@@ -383,7 +383,7 @@ function ClipBlock({ clip, project, pps, selected, onDown, onMenu }: { clip: Cli
   const sourced = clip.kind === 'video' || clip.kind === 'audio';
   const limitEnd = sourced && atSourceEnd(project, clip);
   const limitStart = sourced && clip.in <= 0.02;
-  const icon = clip.kind === 'text' ? 'text' : clip.kind === 'audio' ? 'music' : clip.kind === 'image' ? 'image' : clip.kind === 'cta' ? 'sparkle' : clip.kind === 'cam' ? 'camera' : clip.kind === 'frame' ? 'monitor' : clip.kind === 'chat' ? 'type' : 'film';
+  const icon = clip.kind === 'text' ? 'text' : clip.kind === 'audio' ? 'music' : clip.kind === 'image' ? 'image' : clip.kind === 'cta' ? 'target' : clip.kind === 'cam' ? 'camera' : clip.kind === 'frame' ? 'monitor' : clip.kind === 'chat' ? 'type' : 'film';
   const dur = clip.duration < 10 ? `${clip.duration.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn` : fmtDuration(clip.duration);
   return (
     <div

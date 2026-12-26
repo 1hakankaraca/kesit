@@ -163,7 +163,7 @@ export function Clips() {
 
   return (
     <>
-      <WorkspaceHead guide="klipler" title="Kick klipleri" tape="dikey" lead="Kanalın Kick kliplerini getir, beğendiklerini seç ve işleme gönder; sen bu sayfada kalırsın, videolar arkada hazırlanıp Galeri'ye düşer." />
+      <WorkspaceHead guide="klipler" title="Kick klipleri" lead="Kanalın Kick kliplerini getir, beğendiklerini seç ve işleme gönder; sen bu sayfada kalırsın, videolar arkada hazırlanıp Galeri'ye düşer." />
 
       <div className="toolbar panel">
         <form
@@ -240,10 +240,10 @@ export function Clips() {
           ) : (
             <>
               <ul className="clip-grid">
-                {clips.map((c, i) => {
+                {clips.map((c) => {
                   const on = selected.has(c.id);
                   return (
-                    <motion.li key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.025 }}>
+                    <li key={c.id}>
                       <div className={on ? 'clip-card clip-card-on' : 'clip-card'}>
                         <button type="button" className="clip-thumb clip-thumb-play" onClick={() => setPreview(c)} aria-label={`${c.title || 'Klibi'} izle`}>
                           {c.thumbnailUrl ? <img src={c.thumbnailUrl} alt="" loading="lazy" /> : <Icon name="film" size={26} />}
@@ -263,7 +263,7 @@ export function Clips() {
                           </span>
                         </button>
                       </div>
-                    </motion.li>
+                    </li>
                   );
                 })}
               </ul>
@@ -301,7 +301,7 @@ export function Clips() {
                 </p>
               )}
               <button type="button" className="btn btn-secondary" onClick={autoPopular} disabled={submitting || !channel.trim()}>
-                <Icon name="sparkle" size={16} /> En popüler 5'i otomatik işle
+                <Icon name="wand" size={16} /> En popüler 5'i otomatik işle
               </button>
             </div>
           </section>
@@ -370,7 +370,7 @@ export function Clips() {
               <Icon name="crop" size={16} /> Manuel hizala
             </button>
             <button type="button" className="btn btn-accent" onClick={() => void process()} disabled={submitting} title="Yüz kamerası otomatik bulunur">
-              {submitting ? <Spinner /> : <Icon name="sparkle" size={16} />}
+              {submitting ? <Spinner /> : <Icon name="wand" size={16} />}
               Otomatik işle
             </button>
           </motion.div>

@@ -41,7 +41,6 @@ export function Live() {
     <>
       <WorkspaceHead
         title="Canlı"
-        tape="yayın"
         lead="Şu an süren yayını kaydet, klipleri yakala, anlık kesit al ya da yayının o ana kadarki kısmını kesmek için indir."
         guide="canli"
       />
@@ -73,8 +72,8 @@ export function ChannelBanner({ info, loading, channel }: { info: ChannelInfo | 
     <section className={info?.isLive ? 'channel-banner channel-banner-live' : 'channel-banner'}>
       {info?.avatarUrl ? <img className="channel-avatar" src={info.avatarUrl} alt="" /> : <span className="channel-avatar" />}
       <div className="channel-banner-body">
-        <p className="eyebrow">{info?.username ?? channel}</p>
-        <h2 className="channel-banner-title">{loading && !info ? 'Kanal yoklanıyor…' : info?.isLive ? info.title || 'Canlı yayında' : 'Şu an yayında değil'}</h2>
+        <h2 className="channel-banner-title">{info?.username ?? channel}</h2>
+        <p>{loading && !info ? 'Kanal yoklanıyor…' : info?.isLive ? info.title || 'Canlı yayında' : 'Şu an yayında değil'}</p>
         {info?.isLive && (
           <p className="muted">
             {info.category ? `${info.category} · ` : ''}

@@ -15,6 +15,8 @@ export interface Task {
   at: string;
   link: { section: string; sub: number | string | null; label: string } | null;
   vodJobId?: number;
+  /** An avcısının indirdiği sahneyse taramanın numarası. */
+  huntId?: number | null;
   /** Kartta gösterilecek görsel (varsa). */
   thumbUrl?: string | null;
   /** Süren iş iptal edilebiliyorsa POST edilecek uç. */

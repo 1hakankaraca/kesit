@@ -1,3 +1,5 @@
+// Arayüz yazısı Inter; Instrument Sans videoya basılan yazılar için yüklü kalır (textRender.ts).
+import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/instrument-sans/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';

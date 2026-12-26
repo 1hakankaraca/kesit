@@ -70,7 +70,6 @@ export function Settings({ sub = null }: { sub?: string | null }) {
     <>
       <WorkspaceHead
         title="Ayarlar"
-        tape=""
         lead={tab === 'bilgisayar' ? 'Hazır videoların kopyalanacağı klasör, kapladığı yer ve telefondan erişim.' : 'Kick, Zernio, yapay zekâ ve altyazı motoru: Kesit\'in bağlandığı her şey tek yerde.'}
         guide="ayarlar"
       />
@@ -107,7 +106,7 @@ export function Settings({ sub = null }: { sub?: string | null }) {
               <LanPanel />
               <section className="panel">
                 <h2 className="panel-title">
-                  <Icon name="sparkle" size={18} /> Kurulum sihirbazı
+                  <Icon name="wand" size={18} /> Kurulum sihirbazı
                 </h2>
                 <p className="panel-sub">Kanal, logo, açılış/kapanış videosu, Zernio ve genel ayarları adım adım yeniden gözden geçir.</p>
                 <button
@@ -256,7 +255,7 @@ function ClaudePanel() {
         <div>
           <h2 className="panel-title">Yapay zekâ (sahne değerlendirme)</h2>
           <p className="panel-sub">
-            An avcısı ve "Anları tara" sohbet patlamalarını, ses yükselmelerini ve konuşmayı bu bilgisayarda çıkarır; bir yapay zekâ bağlıysa yalnız aday anların dökümünü ona gönderir, o da sahnenin konusunun nerede başlayıp bittiğini, neden komik olduğunu ve başlığını yazar. Bağlı değilse sinyallerden kaba sınır ve etiket çıkarılır. İkisi de bağlıysa önce Claude denenir.
+            Sahnenin nerede başlayıp bittiğine karar verir, neden komik olduğunu ve başlığını yazar. Yalnız aday anların dökümü gönderilir. Bağlı değilse sınırlar sohbet ve sesten kabaca çıkar; ikisi de bağlıysa önce Claude denenir.
           </p>
         </div>
         <Pill tone={active ? 'ok' : 'neutral'}>{active ? `${active} kullanılıyor` : 'Kapalı'}</Pill>
@@ -464,7 +463,7 @@ export function CaptionsPanel() {
                 return (
                   <li key={m.id} className={s.whisper.active === m.id ? 'model model-on' : 'model model-recommended'}>
                     <span className="model-badge">
-                      <Icon name="sparkle" size={12} /> Önerilen
+                      <Icon name="wand" size={12} /> Önerilen
                     </span>
                     <div className="model-head">
                       <b>{m.label}</b>

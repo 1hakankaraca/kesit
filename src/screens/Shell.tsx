@@ -43,8 +43,8 @@ const NAV: { group: string; items: { id: Section; label: string; icon: IconName;
       { id: 'canli', label: 'Canlı yayın', icon: 'live' },
       { id: 'kesitler', label: 'Kesitler', icon: 'bolt' },
       { id: 'yayinlar', label: 'Geçmiş yayınlar', icon: 'film' },
-      { id: 'anlar', label: 'An avcısı', icon: 'sparkle' },
-      { id: 'klipler', label: 'Kick klipleri', icon: 'vertical' },
+      { id: 'anlar', label: 'An avcısı', icon: 'target' },
+      { id: 'klipler', label: 'Kick klipleri', icon: 'clip' },
     ],
   },
   {
@@ -57,14 +57,11 @@ const NAV: { group: string; items: { id: Section; label: string; icon: IconName;
     ],
   },
   {
-    group: 'Otomasyon',
-    items: [{ id: 'nobet', label: 'Bot takibi', icon: 'shield' }],
-  },
-  {
     group: 'Sistem',
     items: [
-      { id: 'gorevler', label: 'Görevler', icon: 'clock' },
-      { id: 'ayarlar', label: 'Ayarlar', icon: 'key', also: ['marka'] },
+      { id: 'nobet', label: 'Bot takibi', icon: 'bot' },
+      { id: 'gorevler', label: 'Görevler', icon: 'tasks' },
+      { id: 'ayarlar', label: 'Ayarlar', icon: 'gear', also: ['marka'] },
     ],
   },
 ];
@@ -208,9 +205,9 @@ export function Shell() {
                     navigate(sectionPath(item.id));
                   }}
                 >
-                  {current && <motion.span layoutId="rail-thumb" className="rail-thumb" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+                  {current && <motion.span layoutId="rail-thumb" className="rail-thumb" transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} />}
                   <span className="rail-icon">
-                    <Icon name={item.icon} size={16} />
+                    <Icon name={item.icon} size={20} />
                   </span>
                   <span className="rail-label">{item.label}</span>
                   {item.id === 'gorevler' && activeTasks > 0 && <span className="rail-count rail-count-live">{activeTasks}</span>}
@@ -251,7 +248,7 @@ export function Shell() {
 
       <main className={route.section === 'editor' && route.sub ? 'shell-main shell-main-editor' : 'shell-main'} id="main">
         <AnimatePresence mode="wait">
-          <motion.div key={route.section === 'editor' ? `editor-${route.sub ?? ''}` : route.section} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }}>
+          <motion.div key={route.section === 'editor' ? `editor-${route.sub ?? ''}` : route.section} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
             <SectionView section={route.section} sub={route.sub} />
           </motion.div>
         </AnimatePresence>
@@ -341,7 +338,7 @@ function ChannelTabs() {
         {tabs.map((slug) => (
           <div key={slug} className={slug === active ? 'ctab ctab-on' : 'ctab'} role="presentation">
             <button type="button" role="tab" aria-selected={slug === active} className="ctab-main" onClick={() => slug !== active && void save(tabs, slug)}>
-              {slug === active && <motion.span layoutId="ctab-thumb" className="ctab-thumb" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+              {slug === active && <motion.span layoutId="ctab-thumb" className="ctab-thumb" transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} />}
               <span className="ctab-label">{slug}</span>
             </button>
             <button type="button" className="ctab-close" onClick={() => close(slug)} aria-label={`${slug} sekmesini kapat`}>
@@ -413,7 +410,7 @@ function StatusBar({ recording, watching, bot }: { recording: boolean; watching:
       <span className="status-spacer" />
       {recording && (
         <button type="button" className="status-item status-live" onClick={() => navigate(sectionPath('canli'))}>
-          ● Kaydediliyor
+          <span className="status-dot" aria-hidden="true" /> Kaydediliyor
         </button>
       )}
       {watching && (
@@ -478,7 +475,7 @@ function UserMenu() {
           <motion.div className="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
             {user.kind === 'guest' && <p className="menu-note">Misafir oturumu bu tarayıcıya bağlı. Çıkış yaparsan bu çalışmalara geri dönemezsin; dosyalar bilgisayarda kalır.</p>}
             <button type="button" className="menu-item" onClick={() => navigate(sectionPath('ayarlar'))}>
-              <Icon name="key" size={16} /> Ayarlar
+              <Icon name="gear" size={16} /> Ayarlar
             </button>
             <button type="button" className="menu-item" onClick={() => void logout()}>
               <Icon name="logout" size={16} /> Çıkış yap

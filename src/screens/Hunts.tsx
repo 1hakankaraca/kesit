@@ -148,7 +148,6 @@ function HuntList() {
       <WorkspaceHead
         guide="anlar"
         title="An avcısı"
-        tape="Kick"
         lead="Geçmiş yayınlardan sohbetin en çok tepki verdiği, en komik sahneleri bulur; yalnız onları kaynak kalitede indirip klasörler."
       />
 
@@ -270,7 +269,7 @@ function HuntList() {
             Seçimi temizle
           </button>
           <button type="button" className="btn btn-accent" onClick={() => void start()} disabled={busy}>
-            {busy ? <Spinner size={14} /> : <Icon name="sparkle" size={16} />} Sahneleri bul ve indir
+            {busy ? <Spinner size={14} /> : <Icon name="target" size={16} />} Sahneleri bul ve indir
           </button>
         </div>
       )}
@@ -354,7 +353,7 @@ function HuntActions({ hunt: h, onChange, compact = false }: { hunt: Hunt; onCha
               onClick={() => void call(`/api/hunts/${h.id}/reanalyze`, 'Sahneler yeniden seçiliyor')}
               title="Sohbet ve transkript yeniden çekilmez; sahneler baştan seçilir. İnmiş sahneler korunur."
             >
-              <Icon name="sparkle" size={14} /> Yeniden değerlendir
+              <Icon name="refresh" size={14} /> Yeniden değerlendir
             </button>
           )}
         </>
@@ -382,7 +381,7 @@ function HuntDetail({ id }: { id: number }) {
   if (!d) {
     return detail.error ? (
       <div className="panel">
-        <Empty icon="sparkle" title="Tarama bulunamadı" action={<button type="button" className="btn btn-secondary" onClick={() => navigate(sectionPath('anlar'))}>An avcısına dön</button>}>
+        <Empty icon="target" title="Tarama bulunamadı" action={<button type="button" className="btn btn-secondary" onClick={() => navigate(sectionPath('anlar'))}>An avcısına dön</button>}>
           {detail.error}
         </Empty>
       </div>
@@ -400,7 +399,7 @@ function HuntDetail({ id }: { id: number }) {
   return (
     <>
       <button type="button" className="link hunt-back" onClick={() => navigate(sectionPath('anlar'))}>
-        ← An avcısı
+        <Icon name="chevron" size={14} className="icon-back" /> An avcısı
       </button>
       <WorkspaceHead guide="anlar" title={h.title || `Yayın #${h.videoId}`} tape={h.channel} lead={`${dateTime(h.startedAt)} · ${duration(h.durationSec)} · ${relative(h.createdAt)} tarandı`} actions={<HuntActions hunt={h} onChange={() => void detail.reload()} />} />
 
@@ -441,7 +440,7 @@ function HuntDetail({ id }: { id: number }) {
         </div>
         {!d.clips.length ? (
           <div className="panel">
-            <Empty icon="sparkle" title={active ? 'Sahneler aranıyor' : 'Sahne yok'}>
+            <Empty icon="target" title={active ? 'Sahneler aranıyor' : 'Sahne yok'}>
               {active ? 'Sohbet, ses ve konuşma taranıyor; bulunan sahneler burada listelenip kaynak kalitede inecek.' : 'Bu yayında belirgin bir tepki ya da komik sahne bulunamadı.'}
             </Empty>
           </div>
@@ -573,7 +572,7 @@ function AiKeyPrompt({ onConnected }: { onConnected: () => void }) {
   if (!local) {
     return (
       <p className="notice-box">
-        <Icon name="sparkle" size={14} /> Yapay zekâ anahtarı bağlı değil. Anahtar yalnız Kesit'in kurulu olduğu bilgisayardan girilebilir; o zamana kadar sahneler sohbet ve konuşmadan kabaca çıkarılır.
+        <Icon name="key" size={14} /> Yapay zekâ anahtarı bağlı değil. Anahtar yalnız Kesit'in kurulu olduğu bilgisayardan girilebilir; o zamana kadar sahneler sohbet ve konuşmadan kabaca çıkarılır.
       </p>
     );
   }
@@ -581,7 +580,7 @@ function AiKeyPrompt({ onConnected }: { onConnected: () => void }) {
   return (
     <form className="panel hunt-ai" onSubmit={connect} aria-labelledby="hunt-ai-title">
       <h2 id="hunt-ai-title" className="section-title">
-        <Icon name="sparkle" size={16} /> Yapay zekâ anahtarı
+        <Icon name="key" size={16} /> Yapay zekâ anahtarı
       </h2>
       <p className="muted">
         Sahnelerin nerede başlayıp bittiğine, neyin komik olduğuna yapay zekâ karar verir. Anahtar projede tutulmaz; buraya girdiğin anahtar şifrelenip yalnız bu bilgisayarda saklanır.

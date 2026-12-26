@@ -61,7 +61,6 @@ export function Kesitler() {
       <WorkspaceHead
         guide="kesitler"
         title="Kesitler"
-        tape="anlık"
         lead="Yayın sürerken bir düğmeye bas: yayının son 30–180 saniyesi buraya iner, istersen kendiliğinden dikey videoya çevrilir. Bilgisayarındaki bir videoyu ya da Google Drive bağlantısını da buraya atıp dikeye çevirebilirsin."
       />
       {channel && <ChannelBanner info={info.data} loading={info.loading} channel={channel} />}

@@ -125,7 +125,7 @@ export function Studio({ sub = null }: { sub?: string | null }) {
     const b = studio.data.brand;
     return (
       <div style={{ '--brand': b.brandColor, '--accent': b.accentColor } as CSSProperties}>
-        <WorkspaceHead guide="marka" title="Ayarlar" tape="" lead="Abone ol, beğen ve yorum yap animasyonu ile araya dikilen abone kesiti. Dikey ve yatay videolar için ayrı ayrı açılır." />
+        <WorkspaceHead guide="marka" title="Ayarlar" lead="Abone ol, beğen ve yorum yap animasyonu ile araya dikilen abone kesiti. Dikey ve yatay videolar için ayrı ayrı açılır." />
         {tabs}
         {scopeBar}
         <CtaPanel key={`${scopedChannel ?? 'genel'}:${studio.data.scope.custom}`} data={studio.data} channel={scopedChannel} brand={b} reload={studio.reload} />
@@ -179,7 +179,7 @@ function StudioEditor({ data, reload, scopeBar, tabs, channel }: { data: StudioD
 
   return (
     <div style={style}>
-      <WorkspaceHead guide="marka" title="Ayarlar" tape="" lead="Logo, renk, altyazı ve üretim kuralları burada bir kez ayarlanır; bütün üretimler (klipler, kesitler, yayınlar, bot) bunu kullanır." />
+      <WorkspaceHead guide="marka" title="Ayarlar" lead="Logo, renk, altyazı ve üretim kuralları burada bir kez ayarlanır; bütün üretimler (klipler, kesitler, yayınlar, bot) bunu kullanır." />
       {tabs}
       {scopeBar}
 

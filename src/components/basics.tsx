@@ -239,7 +239,7 @@ function markGuideSeen(k: GuideKey) {
 }
 
 /** Çalışma alanı başlığı: dev başlık, bir kelimesi şerit üstünde; isteğe bağlı rehber. */
-export function WorkspaceHead({ title, tape, lead, actions, guide }: { title: string; tape: string; lead?: ReactNode; actions?: ReactNode; guide?: GuideKey }) {
+export function WorkspaceHead({ title, tape, lead, actions, guide }: { title: string; tape?: string; lead?: ReactNode; actions?: ReactNode; guide?: GuideKey }) {
   // Rehber artık kendiliğinden açılmaz (sayfanın yarısını kaplıyordu); "Nasıl kullanılır" ile açılır.
   const [open, setOpen] = useState(false);
   const close = () => {
@@ -276,7 +276,6 @@ function GuidePanel({ guideKey, onClose }: { guideKey: GuideKey; onClose: () => 
       <div className="guide-inner">
         <header className="guide-head">
           <div>
-            <p className="eyebrow">Rehber</p>
             <h2 className="guide-title">{g.title}</h2>
             <p className="guide-intro">{g.intro}</p>
           </div>

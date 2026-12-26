@@ -212,7 +212,7 @@ export function MediaPanel({
               <AddButton icon="image" label="Logo" hint="Ayarlar'daki logo" onClick={() => void run(() => onLink([{ type: 'logo' }]))} />
               <AddButton icon="monitor" label="Yayın çerçevesi" hint={vertical ? 'Çerçeve yatay projeler içindir' : 'Seçili aralıkta; video pencereye, sohbet panele'} disabled={vertical} title={vertical ? 'Çerçeve yatay projeler içindir' : 'Stüdyo\'da yüklenen saydam pencereli çerçeve, seçili parçanın (yoksa oynatma çizgisindeki ana videonun) aralığına parça olarak konur: o aralıkta video pencereye, Kick sohbeti sohbet paneline oturur'} onClick={onAddFrame} />
               <AddButton icon="film" label="Açılış / kapanış" hint="Marka videoları" onClick={() => void run(() => onLink([{ type: 'intro' }, { type: 'outro' }]))} />
-              <AddButton icon="sparkle" label="Abone çağrısı" hint="Animasyon, yazı gibi" onClick={onAddCta} />
+              <AddButton icon="bolt" label="Abone çağrısı" hint="Animasyon, yazı gibi" onClick={onAddCta} />
               <AddButton icon="play" label="Abone kesiti" hint="Stüdyo'da yüklenen video" onClick={() => void run(() => onLink([{ type: 'cta' }]))} />
             </div>
             <AssetGrid assets={brand} project={project} onPlace={onPlace} onRemove={onRemoveAsset} empty="Logo, açılış/kapanış ve abone kesiti videolarını Stüdyo'da yüklersin; burada projeye eklersin. Abone çağrısı animasyonu ise doğrudan zaman çizelgesine konur." />

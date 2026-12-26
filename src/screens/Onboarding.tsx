@@ -74,7 +74,6 @@ export function Onboarding() {
       <header className="onb-head">
         <Wordmark />
         <div className="onb-head-text">
-          <span className="onb-eyebrow">Kurulum</span>
           <h1 className="onb-title">Hoş geldin{user?.username ? `, ${user.username}` : ''}</h1>
           <p className="muted">Birkaç adımda stüdyonu hazırlayalım. Elinde olmayanı "Şimdilik atla" ile geçebilirsin; sonradan Ayarlar'dan tamamlarsın.</p>
         </div>
@@ -131,7 +130,7 @@ export function Onboarding() {
 
       <footer className="onb-foot">
         <button type="button" className="btn btn-quiet" onClick={back} disabled={index === 0}>
-          ← Geri
+          <Icon name="chevron" size={14} className="icon-back" /> Geri
         </button>
         <span className="muted small">
           {index + 1} / {STEPS.length}
@@ -144,7 +143,7 @@ export function Onboarding() {
           )}
           {!last ? (
             <button type="button" className="btn btn-accent" onClick={next} disabled={step.id === 'kanal' && !user?.channelSlug}>
-              İleri →
+              İleri <Icon name="chevron" size={14} />
             </button>
           ) : (
             <button type="button" className="btn btn-accent btn-large" onClick={() => void finish()} disabled={finishing}>
